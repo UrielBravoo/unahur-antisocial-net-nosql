@@ -11,14 +11,28 @@ module.exports = (sequelize, DataTypes) => {
      */
     static associate(models) {
       // define association here
+      Tag.belongsToMany(models.Post, {
+        through: models.PostTag,
+        foreignKey: "tagId",
+        otherKey: "postId",
+        as: {
+          singular: "post",
+          plural: "posts",
+        }
+      });
     }
   }
   Tag.init({
-    descripcion:{
-      type:DataTypes.STRING,
-      allowNull:false,
-      unique:true
-    } 
+    tagId: {
+      type: DataTypes.INTEGER,
+      primaryKey: true,
+      autoIncrement: true
+    },
+    descripcion: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      unique: true
+    }
   }, {
     sequelize,
     modelName: 'Tag',

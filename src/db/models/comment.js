@@ -11,9 +11,21 @@ module.exports = (sequelize, DataTypes) => {
      */
     static associate(models) {
       // define association here
+      Comment.belongsTo(models.User, {
+        foreignKey: 'userId',
+        as: 'user' }
+        );
+      Comment.belongsTo(models.Post, {
+        foreignKey: 'postId',
+        as: 'post' });
     }
   }
   Comment.init({
+    commentId:{
+      type:DataTypes.INTEGER,
+      primaryKey:true,
+      autoIncrement: true
+    },
     descripcion: {
       type:DataTypes.STRING,
       allowNull:false
@@ -22,6 +34,14 @@ module.exports = (sequelize, DataTypes) => {
       type:DataTypes.DATE,
       defaultValue:DataTypes.NOW
     },
+    userId: {
+      type: DataTypes.INTEGER,
+      allowNull: false
+    },
+    postId: {
+      type: DataTypes.INTEGER,
+      allowNull: false
+    }
   }, {
     sequelize,
     modelName: 'Comment',

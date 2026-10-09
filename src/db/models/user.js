@@ -10,29 +10,35 @@ module.exports = (sequelize, DataTypes) => {
      * The `models/index` file will call this method automatically.
      */
     static associate(models) {
-      User.hasMany(models.Post,{
-        foreignKey:'nickName',
-        as: 'Posts'
+      User.hasMany(models.Post, {
+        foreignKey: 'userId',
+        as: 'posts'
+      });
+
+      User.hasMany(models.Comment, {
+        foreignKey: 'userId',
+        as: 'comments'
       });
       
     }
   }
   User.init({
-    userId:{
-      Type:DataTypes.INTEGER,
-      primaryKey:true,
-      autoIncrement:true
+    userId: {
+      type: DataTypes.INTEGER,
+      primaryKey: true,
+      autoIncrement: true
     },
-    nickName:{
-      type:DataTypes.STRING,
-      unique:true,
-      allowNull:false
-    } ,
-    email:{
-      type:DataTypes.STRING,
-      allowNull:false,
-      unique:true
-  }}, {
+    nickName: {
+      type: DataTypes.STRING,
+      unique: true,
+      allowNull: false
+    },
+    email: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      unique: true
+    }
+  }, {
     sequelize,
     modelName: 'User',
   });

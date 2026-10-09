@@ -28,6 +28,10 @@ module.exports = (sequelize, DataTypes) => {
     image_url: {
       type:DataTypes.STRING,
       allowNull:false
+    },
+    postId: {
+      type: DataTypes.INTEGER,
+      allowNull: false
     }
   }, {
     sequelize,

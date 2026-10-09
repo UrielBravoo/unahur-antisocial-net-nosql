@@ -12,27 +12,52 @@ module.exports = (sequelize, DataTypes) => {
     static associate(models) {
       // define association here
       Post.belongsTo(models.User,{
-        foreignKey:"nickName",
+        foreignKey:"userId",
         as:"user"
       });
 
       Post.hasMany(models.Post_images,{
-        foreignKey:"post_imagesId",
+        foreignKey:"postId",
         as:"images"
       })
+
+      Post.hasMany(models.Comment, {
+        foreignKey: "postId",
+        as: "comments"
+      });
+      
+      Post.belongsToMany(models.Tag, {
+        through: models.PostTag,
+        foreignKey: 'postId',
+        otherKey: 'tagId',
+        as: {
+          singular: "tag",
+          plural: "tags",
+        }
+      });
+
+
       
     }
   }
   Post.init({
-    postId:{
-      type:DataTypes.INTEGER,
-      primaryKey:true,
-      autoIncrement:true
+    postId: {
+      type: DataTypes.INTEGER,
+      primaryKey: true,
+      autoIncrement: true
     },
     descripcion: {
-      type:DataTypes.STRING,
-      allowNull:false
+      type: DataTypes.STRING,
+      allowNull: false
     },
+    fecha: {
+      type: DataTypes.DATE,
+      defaultValue: DataTypes.NOW
+    },
+    userId: {
+      type: DataTypes.INTEGER,
+      allowNull: false
+    }
     
   }, {
     sequelize,
