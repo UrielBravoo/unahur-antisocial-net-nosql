@@ -1,0 +1,99 @@
+{
+  "info": {
+    "name": "UnaHur Anti-Social Net - Pruebas API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 - Users",
+      "item": [
+        {
+          "name": "Obtener Usuarios",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:3000/users"
+          }
+        },
+        {
+          "name": "Crear Usuario Exitoso",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nickName\": \"juancito\",\n  \"email\": \"juan@example.com\"\n}"
+            },
+            "url": "http://localhost:3000/users"
+          }
+        },
+        {
+          "name": "Obtener Usuario por ID",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:3000/users/1"
+          }
+        },
+        {
+          "name": "Actualizar Usuario",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nickName\": \"juan_perez\",\n  \"email\": \"juanperez@example.com\"\n}"
+            },
+            "url": "http://localhost:3000/users/1"
+          }
+        },
+        {
+          "name": "Eliminar Usuario",
+          "request": {
+            "method": "DELETE",
+            "url": "http://localhost:3000/users/1"
+          }
+        },
+        {
+          "name": "ERROR - ID Inválido (400)",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:3000/users/abc"
+          }
+        },
+        {
+          "name": "ERROR - Usuario Inexistente (404)",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:3000/users/999"
+          }
+        },
+        {
+          "name": "ERROR - Validacion Joi Body (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nickName\": \"a\"\n}"
+            },
+            "url": "http://localhost:3000/users"
+          }
+        }
+      ]
+    }
+  ]
+}

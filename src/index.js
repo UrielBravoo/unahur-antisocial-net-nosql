@@ -1,19 +1,33 @@
-const express = require('express')
-const app= express()
-//importacion de los modelos
-const db = require('./db/models')
+const express = require("express");
+const app = express();
+const swaggerUi = require("swagger-ui-express");
+const YAML = require("yamljs");
 
-const port= 3000
+// Carga de la especificación Swagger en YAML
+const swaggerDocument = YAML.load("./src/docs/swagger.yaml");
 
-app.use(express.json())
 
+app.use(express.json());
+app.set("json spaces", 2); // con esta linea se incorpora el formato json para usar el postman
 
-app.listen(port,async() =>{
-    try {
-        await db.sequelize.sync();
-        console.log(`Servidor ejecutándose en http://localhost:${port}`)
+//  Swagger
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
-    } catch (error) {
-        console.error("No se pudo conectar con la base de datos:",error);
-    }
+// Rutas
+const routerUsuarios = require("./routes/userRoutes");
+
+// endpoints
+app.use("/users", routerUsuarios);
+
+const db = require("./db/models");
+const PORT = process.env.PORT || 3000;
+
+app.listen(PORT, async () => {
+  try {
+    await db.sequelize.sync();
+    console.log(`Servidor ejecutandose en http://localhost:${PORT}`);
+    console.log(`Documentación de la API en http://localhost:${PORT}/api-docs`);
+  } catch (error) {
+    console.error("No se pudo conectar con la base de datos:", error);
+  }
 });
