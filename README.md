@@ -67,3 +67,33 @@ cp .env.example .env
 | `PORT` | Puerto del servidor | `3000` |
 | `NODE_ENV` | Entorno de ejecución | `development` |
 | `COMMENT_MAX_MONTHS` | Meses de antigüedad a partir de los cuales un comentario no se muestra al consultar un post | `6` |
+| `DB_DIALECT` | Motor de base de datos (`sqlite`, `mysql`, `mariadb`, `postgres`, `mssql`) | `sqlite` |
+| `DB_STORAGE` | Archivo de la base (solo SQLite) | `./src/data/red-anti-social.db` |
+| `DB_NAME` | Nombre de la base | `red_anti_social` |
+| `DB_USER` / `DB_PASSWORD` | Credenciales | — |
+| `DB_HOST` / `DB_PORT` | Servidor de la base | `localhost` / puerto por defecto del motor |
+| `DB_LOGGING` | `true` para loguear las consultas SQL | `false` |
+
+## Cambiar de motor de base de datos
+
+No hace falta tocar el código. Por ejemplo, para pasar a PostgreSQL:
+
+1. Instalar el driver: `npm install pg pg-hstore`
+2. En el `.env`:
+   ```
+   DB_DIALECT=postgres
+   DB_NAME=red_anti_social
+   DB_USER=postgres
+   DB_PASSWORD=secreto
+   DB_HOST=localhost
+   DB_PORT=5432
+   ```
+3. Crear la base (si no existe) y levantar el servidor: `npm run dev`
+
+| Motor | Driver a instalar |
+|---|---|
+| SQLite | `sqlite3` (ya incluido) |
+| MySQL | `mysql2` |
+| MariaDB | `mariadb` |
+| PostgreSQL | `pg pg-hstore` |
+| SQL Server | `tedious` |
