@@ -20,12 +20,12 @@ module.exports = (sequelize, DataTypes) => {
     }
   }
   Post_images.init({
-    post_imagesId:{
+    imageId:{
       type:DataTypes.INTEGER,
       primaryKey:true,
       autoIncrement:true
     },
-    image_url: {
+    url: {
       type:DataTypes.STRING,
       allowNull:false
     },
