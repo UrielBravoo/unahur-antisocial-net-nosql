@@ -54,6 +54,101 @@ Los bonus **tampoco se ven en clase**. Requieren investigar por su cuenta más a
 1. Permitir subir las imágenes de un post al servidor y guardarlas en una carpeta del servidor web, en lugar de recibir solo la URL.
 2. ¿Cómo modelarían que un usuario pueda **seguir** a otros y a su vez ser seguido por muchos (followers)? Implementarlo.
 
+---
+
+# Cómo levantarlo
+
+Necesitás **Node.js 18 o más** (lo probamos con Node 20). No hace falta instalar ninguna base de datos: por defecto usa SQLite, que es un archivo y se crea solo.
+
+```bash
+# 1. Clonar el repo
+git clone https://gitea.unahur.edu.ar/Estrategia-de-persistencia-C2-2026/ejercicio-48-grupo-18.git
+cd ejercicio-48-grupo-18
+
+# 2. Instalar las dependencias
+npm install
+
+# 3. (Opcional) Crear tu .env a partir del ejemplo (en Windows: copy .env.example .env)
+cp .env.example .env
+
+# 4. Levantar el servidor
+npm run dev
+```
+
+Si todo salió bien vas a ver:
+
+```
+Servidor ejecutandose en http://localhost:3000
+Documentación de la API en http://localhost:3000/api-docs
+```
+
+Y listo. Las tablas se crean solas al arrancar (con `sequelize.sync()`), no hay que correr migraciones.
+
+- `npm run dev` levanta con **nodemon**, que reinicia el server cada vez que guardás un cambio.
+- `npm start` lo levanta normal, sin reinicios.
+
+### Para probar que anda
+
+- Abrí **http://localhost:3000/api-docs**: ahí está toda la API documentada con Swagger. Cada endpoint tiene un botón **Try it out** para probarlo desde el navegador.
+- O corré las pruebas automáticas con `npm test` (más abajo, en [Pruebas](#pruebas)).
+
+### Si algo falla
+
+- **El puerto 3000 está ocupado**: cambiá `PORT` en el `.env`.
+- **Errores 500 raros después de bajar cambios**: probablemente cambió algún modelo y tu base local tiene las tablas viejas (`sync()` crea las que faltan pero no modifica las que ya existen). Borrá `src/data/red-anti-social.db` y volvé a levantar; se crea de nuevo vacía.
+
+# Qué hay en la API
+
+Todo se puede ver con más detalle (bodies, respuestas y errores) en `/api-docs`.
+
+| Recurso | Endpoints |
+|---|---|
+| **Users** | `GET /users` · `GET /users/:id` · `POST /users` · `PUT /users/:id` · `DELETE /users/:id` |
+| **Posts** | `GET /posts` · `GET /posts/:id` · `POST /posts` · `PUT /posts/:id` · `DELETE /posts/:id` |
+| **Imágenes de un post** | `POST /posts/:id/images` · `DELETE /posts/:id/images/:imageId` |
+| **Tags de un post** | `POST /posts/:id/tags/:tagId` · `DELETE /posts/:id/tags/:tagId` |
+| **Comments** | `GET /comments` · `GET /comments/:id` · `POST /comments` · `PUT /comments/:id` · `DELETE /comments/:id` |
+| **Tags** | `GET /tags` · `GET /tags/:id` · `GET /tags/:id/posts` · `POST /tags` · `PUT /tags/:id` · `DELETE /tags/:id` |
+
+Un ejemplo rápido para arrancar, creando un usuario, un tag y un post con imágenes y ese tag:
+
+```bash
+curl -X POST localhost:3000/users -H "Content-Type: application/json" -d '{"nickName":"juancito","email":"juan@example.com"}'
+curl -X POST localhost:3000/tags  -H "Content-Type: application/json" -d '{"descripcion":"javascript"}'
+curl -X POST localhost:3000/posts -H "Content-Type: application/json" -d '{"descripcion":"Mi primer post","userId":1,"images":["https://picsum.photos/200"],"tags":[1]}'
+curl localhost:3000/posts/1
+```
+
+## Algunas decisiones que tomamos
+
+- **Los comentarios viejos no se borran, se ocultan.** Cada comentario tiene un atributo virtual `visible` (no se guarda en la base) que se calcula comparando su fecha con `COMMENT_MAX_MONTHS`. `GET /posts/:id` solo devuelve los visibles; `GET /comments` devuelve todos, con su `visible` para que se vea cuál es cuál.
+- **Al crear un comentario se puede mandar una `fecha`** (no puede ser futura). Si no se manda, se usa la actual. Nos sirve para probar lo de los comentarios viejos sin esperar 6 meses.
+- **Los tags se guardan en minúsculas y sin espacios**, así "JavaScript" y "javascript" son el mismo tag y no se duplican.
+- **Un post se puede crear de una con sus imágenes y tags.** Se guarda todo en una transacción: si algún tag no existe, no se crea nada.
+- **PostTag tiene clave primaria compuesta (`postId`, `tagId`)**, así la base misma impide asignar dos veces el mismo tag a un post.
+- **Las imágenes se guardan como URL** (lo que pide el MVP).
+- **Validamos en dos niveles**: Joi en middlewares para el formato de los datos (400), y en los controllers que existan las cosas que se referencian, por ejemplo no se puede comentar un post que no existe (404). Duplicados como un tag repetido devuelven 409.
+
+## Estructura del proyecto
+
+```
+src/
+├── index.js          # arranca Express, monta las rutas y Swagger
+├── config/           # lee las variables de entorno (.env)
+├── routes/           # una ruta por recurso (users, posts, comments, tags)
+├── middlewares/      # validaciones (Joi, ids) y búsqueda del recurso por id
+├── schemas/          # schemas de Joi
+├── controllers/      # la lógica de cada endpoint
+├── db/
+│   ├── config/       # config de Sequelize (sale de config/)
+│   ├── models/       # modelos y asociaciones
+│   └── migrations/
+├── docs/
+│   ├── swagger.yaml                  # documentación OpenAPI
+│   └── unahur-api-collection.json    # colección de Postman con las pruebas
+└── data/             # acá vive el archivo de SQLite
+```
+
 # Configuración
 
 Toda la configuración se hace con **variables de entorno**. Se pueden definir en un archivo `.env` en la raíz del proyecto (se carga automáticamente con `dotenv`):
@@ -61,6 +156,10 @@ Toda la configuración se hace con **variables de entorno**. Se pueden definir e
 ```bash
 cp .env.example .env
 ```
+
+**El `.env` es opcional.** Todas las variables tienen un valor por defecto (ver [`src/config/index.js`](./src/config/index.js)), así que sin `.env` el proyecto arranca igual: puerto 3000, SQLite y 6 meses para los comentarios. El `.env` solo hace falta si querés **cambiar** alguno de esos valores.
+
+**¿Y `DB_USER` / `DB_PASSWORD` vacíos?** Con SQLite está bien que queden vacíos: SQLite no es un servidor sino un archivo (`DB_STORAGE`), así que no hay a qué loguearse. Lo mismo con `DB_NAME`, `DB_HOST` y `DB_PORT`, que se ignoran. Solo hay que completarlos si cambiás a un motor con servidor como MySQL o PostgreSQL (ver [Cambiar de motor de base de datos](#cambiar-de-motor-de-base-de-datos)).
 
 | Variable | Descripción | Default |
 |---|---|---|
