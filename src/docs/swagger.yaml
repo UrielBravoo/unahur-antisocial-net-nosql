@@ -1,158 +1,1144 @@
 openapi: 3.0.0
 info:
   title: UnaHur Anti-Social Net API
-  description: Documentación de la API REST para el MVP de UnaHur Anti-Social Net.
+  description: |
+    Documentación de la API REST para el MVP de UnaHur Anti-Social Net.
+
+    - Todos los ids de la ruta (`id`, `tagId`, `imageId`) deben ser enteros positivos; si no, la API responde **400**.
+    - Los cuerpos se validan con Joi; ante datos inválidos la API responde **400** con el detalle en `error`.
+    - Al consultar un post solo se devuelven los comentarios con menos de `COMMENT_MAX_MONTHS` meses de antigüedad
+      (variable de entorno, por defecto 6). La visibilidad se calcula con el atributo virtual `visible` del comentario.
   version: 1.0.0
 
 servers:
   - url: http://localhost:3000
     description: Servidor de Desarrollo
 
+tags:
+  - name: Users
+    description: Usuarios registrados
+  - name: Posts
+    description: Publicaciones de los usuarios
+  - name: Post Images
+    description: Imágenes asociadas a un post
+  - name: Post Tags
+    description: Asignación de tags a un post
+  - name: Comments
+    description: Comentarios de usuarios sobre un post
+  - name: Tags
+    description: Etiquetas que se pueden asignar a los posts
+
 paths:
+  # ───────────────────────────── Users ─────────────────────────────
   /users:
     get:
       summary: Obtener todos los usuarios
-      tags:
-        - Users
+      tags: [Users]
       responses:
         "200":
-          description: Lista de usuarios obtenida exitosamente.
+          description: Lista de usuarios con sus posts y comentarios.
           content:
             application/json:
-              example:
-                - userId: 1
-                  nickName: "juancito"
-                  email: "juan@example.com"
-                  posts: []
-                  comments: []
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UsuarioDetalle"
         "500":
-          description: Error interno del servidor.
-          content:
-            application/json:
-              example:
-                message: "Error al obtener los usuarios"
+          $ref: "#/components/responses/ServerError"
 
     post:
       summary: Crear un nuevo usuario
-      tags:
-        - Users
+      tags: [Users]
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UsuarioInput'
+              $ref: "#/components/schemas/UsuarioInput"
       responses:
         "201":
           description: Usuario creado exitosamente.
           content:
             application/json:
-              example:
-                message: "Usuario creado con exito"
-                usuario:
-                  userId: 1
-                  nickName: "juancito"
-                  email: "juan@example.com"
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Usuario creado con exito
+                  usuario:
+                    $ref: "#/components/schemas/Usuario"
         "400":
           description: Datos de entrada inválidos o datos duplicados (email/nickName).
           content:
             application/json:
-              example:
-                message: "El email ya esta registrado"
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                validacion:
+                  summary: Validación de Joi
+                  value:
+                    message: Datos invalídos
+                    error: El nickName debe tener al menos 3 caracteres
+                emailDuplicado:
+                  summary: Email ya registrado
+                  value:
+                    message: El email ya esta registrado
+                nickDuplicado:
+                  summary: nickName en uso
+                  value:
+                    message: El nickName ya esta en uso
         "500":
-          description: Error interno del servidor.
+          $ref: "#/components/responses/ServerError"
 
   /users/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
     get:
       summary: Obtener un usuario por ID
-      tags:
-        - Users
-      parameters:
-        - name: id
-          in: path
-          required: true
-          description: ID numérico del usuario
-          schema:
-            type: integer
+      tags: [Users]
       responses:
         "200":
-          description: Usuario encontrado.
+          description: Usuario encontrado, con sus posts y comentarios.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UsuarioDetalle"
         "400":
-          description: ID inválido (no es entero positivo).
-          content:
-            application/json:
-              example:
-                message: "El id debe ser entero y positivo."
+          $ref: "#/components/responses/IdInvalido"
         "404":
-          description: Usuario no encontrado.
-          content:
-            application/json:
-              example:
-                message: "Usuario no encontrado"
+          $ref: "#/components/responses/UsuarioNoEncontrado"
         "500":
-          description: Error interno del servidor.
+          $ref: "#/components/responses/ServerError"
 
     put:
       summary: Actualizar un usuario por ID
-      tags:
-        - Users
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
+      tags: [Users]
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UsuarioInput'
+              $ref: "#/components/schemas/UsuarioInput"
       responses:
         "200":
           description: Usuario actualizado exitosamente.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Usuario actualizado con exito
+                  usuario:
+                    $ref: "#/components/schemas/Usuario"
         "400":
-          description: Validación de Joi o ID incorrectos.
+          $ref: "#/components/responses/ValidacionOId"
         "404":
-          description: Usuario no encontrado.
+          $ref: "#/components/responses/UsuarioNoEncontrado"
         "500":
-          description: Error interno del servidor.
+          $ref: "#/components/responses/ServerError"
 
     delete:
       summary: Eliminar un usuario por ID
-      tags:
-        - Users
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
+      tags: [Users]
       responses:
         "200":
-          description: Usuario eliminado exitosamente.
+          $ref: "#/components/responses/Mensaje"
+        "400":
+          $ref: "#/components/responses/IdInvalido"
+        "404":
+          $ref: "#/components/responses/UsuarioNoEncontrado"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  # ───────────────────────────── Posts ─────────────────────────────
+  /posts:
+    get:
+      summary: Obtener todos los posts
+      description: Devuelve los posts con su autor y sus imágenes.
+      tags: [Posts]
+      responses:
+        "200":
+          description: Lista de posts.
           content:
             application/json:
-              example:
-                message: "Usuario eliminado con exito"
-        "400":
-          description: ID inválido.
-        "404":
-          description: Usuario no encontrado.
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PostResumen"
         "500":
-          description: Error interno del servidor.
+          $ref: "#/components/responses/ServerError"
+
+    post:
+      summary: Crear un post
+      description: |
+        Crea un post. Opcionalmente se pueden enviar sus imágenes (URLs) y los ids de tags existentes.
+        El post, las imágenes y los tags se guardan en una transacción: si algo falla, no se crea nada.
+      tags: [Posts]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PostInput"
+      responses:
+        "201":
+          description: Post creado con sus imágenes y tags.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Publicación creada con éxito
+                  post:
+                    $ref: "#/components/schemas/PostCreado"
+        "400":
+          description: Datos inválidos (descripción vacía, URL inválida, tags repetidos, etc.).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                message: Datos inválidos
+                error: La URL de la imagen no es válida
+        "404":
+          description: El usuario o alguno de los tags no existe.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                usuario:
+                  summary: Usuario inexistente
+                  value:
+                    message: El usuario especificado no existe
+                tags:
+                  summary: Tags inexistentes
+                  value:
+                    message: "Los siguientes tags no existen: 7, 9"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /posts/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      summary: Obtener un post por ID
+      description: |
+        Devuelve el post con su autor, imágenes, tags y comentarios.
+        Solo se incluyen los comentarios visibles (con menos de `COMMENT_MAX_MONTHS` meses).
+      tags: [Posts]
+      responses:
+        "200":
+          description: Post encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PostDetalle"
+        "400":
+          $ref: "#/components/responses/IdInvalido"
+        "404":
+          $ref: "#/components/responses/PostNoEncontrado"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+    put:
+      summary: Actualizar la descripción de un post
+      tags: [Posts]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PostUpdateInput"
+      responses:
+        "200":
+          description: Post actualizado.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Publicación actualizada con éxito
+                  post:
+                    $ref: "#/components/schemas/Post"
+        "400":
+          $ref: "#/components/responses/ValidacionOId"
+        "404":
+          $ref: "#/components/responses/PostNoEncontrado"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+    delete:
+      summary: Eliminar un post
+      tags: [Posts]
+      responses:
+        "200":
+          $ref: "#/components/responses/Mensaje"
+        "400":
+          $ref: "#/components/responses/IdInvalido"
+        "404":
+          $ref: "#/components/responses/PostNoEncontrado"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  # ─────────────────────────── Post Images ──────────────────────────
+  /posts/{id}/images:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      summary: Agregar una imagen a un post
+      tags: [Post Images]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImagenInput"
+      responses:
+        "201":
+          description: Imagen agregada.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Imagen agregada con éxito
+                  imagen:
+                    $ref: "#/components/schemas/ImagenCompleta"
+        "400":
+          $ref: "#/components/responses/ValidacionOId"
+        "404":
+          $ref: "#/components/responses/PostNoEncontrado"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /posts/{id}/images/{imageId}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+      - name: imageId
+        in: path
+        required: true
+        description: ID de la imagen
+        schema:
+          type: integer
+          minimum: 1
+    delete:
+      summary: Quitar una imagen de un post
+      tags: [Post Images]
+      responses:
+        "200":
+          $ref: "#/components/responses/Mensaje"
+        "400":
+          $ref: "#/components/responses/IdInvalido"
+        "404":
+          description: El post no existe, o la imagen no existe o pertenece a otro post.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                post:
+                  summary: Post inexistente
+                  value:
+                    message: Publicación no encontrada
+                imagen:
+                  summary: Imagen inexistente en este post
+                  value:
+                    message: La imagen no existe en esta publicación
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  # ──────────────────────────── Post Tags ───────────────────────────
+  /posts/{id}/tags/{tagId}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+      - $ref: "#/components/parameters/TagId"
+    post:
+      summary: Asignar un tag a un post
+      tags: [Post Tags]
+      responses:
+        "201":
+          description: Tag asignado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
+              example:
+                message: Tag asignado con éxito
+        "400":
+          $ref: "#/components/responses/IdInvalido"
+        "404":
+          $ref: "#/components/responses/PostOTagNoEncontrado"
+        "409":
+          description: El tag ya está asignado al post.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                message: El tag ya está asignado a esta publicación
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+    delete:
+      summary: Quitar un tag de un post
+      tags: [Post Tags]
+      responses:
+        "200":
+          $ref: "#/components/responses/Mensaje"
+        "400":
+          $ref: "#/components/responses/IdInvalido"
+        "404":
+          description: El post o el tag no existen, o el tag no está asignado al post.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                post:
+                  summary: Post inexistente
+                  value:
+                    message: Publicación no encontrada
+                tag:
+                  summary: Tag inexistente
+                  value:
+                    message: Tag no encontrado
+                noAsignado:
+                  summary: Tag no asignado
+                  value:
+                    message: El tag no está asignado a esta publicación
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  # ──────────────────────────── Comments ────────────────────────────
+  /comments:
+    get:
+      summary: Obtener todos los comentarios
+      description: Devuelve todos los comentarios (visibles y no visibles), indicando cada uno en `visible`.
+      tags: [Comments]
+      responses:
+        "200":
+          description: Lista de comentarios.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ComentarioDetalle"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+    post:
+      summary: Crear un comentario en un post
+      tags: [Comments]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ComentarioInput"
+      responses:
+        "201":
+          description: Comentario creado.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Comentario creado con éxito
+                  comentario:
+                    $ref: "#/components/schemas/Comentario"
+        "400":
+          description: Datos inválidos (descripción vacía, fecha futura, ids no numéricos, etc.).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                message: Datos inválidos
+                error: La fecha no puede ser futura
+        "404":
+          description: El usuario o el post no existen.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                usuario:
+                  summary: Usuario inexistente
+                  value:
+                    message: El usuario especificado no existe
+                post:
+                  summary: Post inexistente
+                  value:
+                    message: La publicación especificada no existe
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /comments/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      summary: Obtener un comentario por ID
+      tags: [Comments]
+      responses:
+        "200":
+          description: Comentario encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComentarioDetalle"
+        "400":
+          $ref: "#/components/responses/IdInvalido"
+        "404":
+          $ref: "#/components/responses/ComentarioNoEncontrado"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+    put:
+      summary: Actualizar la descripción de un comentario
+      tags: [Comments]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ComentarioUpdateInput"
+      responses:
+        "200":
+          description: Comentario actualizado.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Comentario actualizado con éxito
+                  comentario:
+                    $ref: "#/components/schemas/ComentarioDetalle"
+        "400":
+          $ref: "#/components/responses/ValidacionOId"
+        "404":
+          $ref: "#/components/responses/ComentarioNoEncontrado"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+    delete:
+      summary: Eliminar un comentario
+      tags: [Comments]
+      responses:
+        "200":
+          $ref: "#/components/responses/Mensaje"
+        "400":
+          $ref: "#/components/responses/IdInvalido"
+        "404":
+          $ref: "#/components/responses/ComentarioNoEncontrado"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  # ────────────────────────────── Tags ──────────────────────────────
+  /tags:
+    get:
+      summary: Obtener todos los tags
+      tags: [Tags]
+      responses:
+        "200":
+          description: Lista de tags.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Tag"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+    post:
+      summary: Crear un tag
+      description: La descripción se guarda sin espacios al inicio/fin y en minúsculas, por lo que "JS" y "js" son el mismo tag.
+      tags: [Tags]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TagInput"
+      responses:
+        "201":
+          description: Tag creado.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Tag creado con éxito
+                  tag:
+                    $ref: "#/components/schemas/Tag"
+        "400":
+          $ref: "#/components/responses/Validacion"
+        "409":
+          description: Ya existe un tag con esa descripción.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                message: El tag ya existe
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /tags/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      summary: Obtener un tag por ID
+      tags: [Tags]
+      responses:
+        "200":
+          description: Tag encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tag"
+        "400":
+          $ref: "#/components/responses/IdInvalido"
+        "404":
+          $ref: "#/components/responses/TagNoEncontrado"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+    put:
+      summary: Actualizar un tag
+      tags: [Tags]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TagInput"
+      responses:
+        "200":
+          description: Tag actualizado.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Tag actualizado con éxito
+                  tag:
+                    $ref: "#/components/schemas/Tag"
+        "400":
+          $ref: "#/components/responses/ValidacionOId"
+        "404":
+          $ref: "#/components/responses/TagNoEncontrado"
+        "409":
+          description: Ya existe otro tag con esa descripción.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                message: Ya existe otro tag con esa descripción
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+    delete:
+      summary: Eliminar un tag
+      description: También se quita de todos los posts que lo tenían asignado.
+      tags: [Tags]
+      responses:
+        "200":
+          $ref: "#/components/responses/Mensaje"
+        "400":
+          $ref: "#/components/responses/IdInvalido"
+        "404":
+          $ref: "#/components/responses/TagNoEncontrado"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /tags/{id}/posts:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      summary: Obtener los posts que tienen un tag
+      tags: [Tags]
+      responses:
+        "200":
+          description: Posts con ese tag, con su autor y sus imágenes.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PostResumen"
+        "400":
+          $ref: "#/components/responses/IdInvalido"
+        "404":
+          $ref: "#/components/responses/TagNoEncontrado"
+        "500":
+          $ref: "#/components/responses/ServerError"
 
 components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      description: ID numérico del recurso (entero positivo)
+      schema:
+        type: integer
+        minimum: 1
+        example: 1
+    TagId:
+      name: tagId
+      in: path
+      required: true
+      description: ID del tag
+      schema:
+        type: integer
+        minimum: 1
+        example: 1
+
+  responses:
+    Mensaje:
+      description: Operación realizada con éxito.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Mensaje"
+    IdInvalido:
+      description: Algún id de la ruta no es un entero positivo.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            message: El parámetro id debe ser entero y positivo.
+    Validacion:
+      description: El cuerpo no cumple el schema de Joi.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            message: Datos inválidos
+            error: La descripción es obligatoria
+    ValidacionOId:
+      description: El id de la ruta no es un entero positivo, o el cuerpo no cumple el schema de Joi.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          examples:
+            id:
+              summary: ID inválido
+              value:
+                message: El parámetro id debe ser entero y positivo.
+            body:
+              summary: Validación de Joi
+              value:
+                message: Datos inválidos
+                error: La descripción es obligatoria
+    UsuarioNoEncontrado:
+      description: Usuario no encontrado.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            message: Usuario no encontrado
+    PostNoEncontrado:
+      description: Post no encontrado.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            message: Publicación no encontrada
+    ComentarioNoEncontrado:
+      description: Comentario no encontrado.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            message: Comentario no encontrado
+    TagNoEncontrado:
+      description: Tag no encontrado.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            message: Tag no encontrado
+    PostOTagNoEncontrado:
+      description: El post o el tag no existen.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          examples:
+            post:
+              summary: Post inexistente
+              value:
+                message: Publicación no encontrada
+            tag:
+              summary: Tag inexistente
+              value:
+                message: Tag no encontrado
+    ServerError:
+      description: Error interno del servidor.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            message: Error interno del servidor
+
   schemas:
+    # ── Genéricos ──
+    Mensaje:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Operación realizada con éxito
+    Error:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+          description: Mensaje legible del error
+        error:
+          type: string
+          description: Detalle de la validación de Joi (solo en errores 400 de validación)
+
+    # ── Users ──
     UsuarioInput:
       type: object
-      required:
-        - nickName
-        - email
+      required: [nickName, email]
       properties:
         nickName:
           type: string
-          example: "juancito"
+          minLength: 3
+          maxLength: 30
+          description: Único en el sistema
+          example: juancito
         email:
           type: string
-          example: "juan@example.com"
+          format: email
+          description: Único en el sistema
+          example: juan@example.com
+    UsuarioResumen:
+      type: object
+      properties:
+        userId:
+          type: integer
+          example: 1
+        nickName:
+          type: string
+          example: juancito
+    Usuario:
+      type: object
+      properties:
+        userId:
+          type: integer
+          example: 1
+        nickName:
+          type: string
+          example: juancito
+        email:
+          type: string
+          example: juan@example.com
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    UsuarioDetalle:
+      type: object
+      properties:
+        userId:
+          type: integer
+          example: 1
+        nickName:
+          type: string
+          example: juancito
+        email:
+          type: string
+          example: juan@example.com
+        posts:
+          type: array
+          items:
+            type: object
+            properties:
+              postId:
+                type: integer
+                example: 1
+              descripcion:
+                type: string
+                example: Mi primer post
+              fecha:
+                type: string
+                format: date-time
+        comments:
+          type: array
+          items:
+            type: object
+            properties:
+              commentId:
+                type: integer
+                example: 1
+              descripcion:
+                type: string
+                example: Buen post!
+              fecha:
+                type: string
+                format: date-time
+
+    # ── Posts ──
+    PostInput:
+      type: object
+      required: [descripcion, userId]
+      properties:
+        descripcion:
+          type: string
+          example: Mi primer post
+        userId:
+          type: integer
+          minimum: 1
+          description: Autor del post (debe existir)
+          example: 1
+        images:
+          type: array
+          description: URLs de las imágenes (opcional)
+          items:
+            type: string
+            format: uri
+          example:
+            - https://picsum.photos/200
+            - https://picsum.photos/300
+        tags:
+          type: array
+          description: IDs de tags existentes, sin repetir (opcional)
+          uniqueItems: true
+          items:
+            type: integer
+            minimum: 1
+          example: [1, 2]
+    PostUpdateInput:
+      type: object
+      required: [descripcion, userId]
+      description: Por ahora se exige el userId, pero solo se actualiza la descripción.
+      properties:
+        descripcion:
+          type: string
+          example: Descripción editada
+        userId:
+          type: integer
+          minimum: 1
+          example: 1
+    Post:
+      type: object
+      properties:
+        postId:
+          type: integer
+          example: 1
+        descripcion:
+          type: string
+          example: Mi primer post
+        fecha:
+          type: string
+          format: date-time
+        userId:
+          type: integer
+          example: 1
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    PostCreado:
+      allOf:
+        - $ref: "#/components/schemas/Post"
+        - type: object
+          properties:
+            images:
+              type: array
+              items:
+                $ref: "#/components/schemas/Imagen"
+            tags:
+              type: array
+              items:
+                $ref: "#/components/schemas/Tag"
+    PostResumen:
+      allOf:
+        - $ref: "#/components/schemas/Post"
+        - type: object
+          properties:
+            user:
+              $ref: "#/components/schemas/UsuarioResumen"
+            images:
+              type: array
+              items:
+                $ref: "#/components/schemas/Imagen"
+    PostDetalle:
+      allOf:
+        - $ref: "#/components/schemas/PostResumen"
+        - type: object
+          properties:
+            tags:
+              type: array
+              items:
+                $ref: "#/components/schemas/Tag"
+            comments:
+              type: array
+              description: Solo los comentarios visibles
+              items:
+                $ref: "#/components/schemas/Comentario"
+
+    # ── Post Images ──
+    ImagenInput:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+          format: uri
+          example: https://picsum.photos/400
+    Imagen:
+      type: object
+      properties:
+        imageId:
+          type: integer
+          example: 1
+        url:
+          type: string
+          format: uri
+          example: https://picsum.photos/200
+    ImagenCompleta:
+      allOf:
+        - $ref: "#/components/schemas/Imagen"
+        - type: object
+          properties:
+            postId:
+              type: integer
+              example: 1
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+
+    # ── Comments ──
+    ComentarioInput:
+      type: object
+      required: [descripcion, userId, postId]
+      properties:
+        descripcion:
+          type: string
+          example: Buen post!
+        userId:
+          type: integer
+          minimum: 1
+          description: Autor del comentario (debe existir)
+          example: 2
+        postId:
+          type: integer
+          minimum: 1
+          description: Post comentado (debe existir)
+          example: 1
+        fecha:
+          type: string
+          format: date
+          description: Opcional; por defecto la fecha actual. No puede ser futura.
+          example: "2026-01-31"
+    ComentarioUpdateInput:
+      type: object
+      required: [descripcion]
+      properties:
+        descripcion:
+          type: string
+          example: Comentario editado
+    Comentario:
+      type: object
+      properties:
+        commentId:
+          type: integer
+          example: 1
+        descripcion:
+          type: string
+          example: Buen post!
+        fecha:
+          type: string
+          format: date-time
+        userId:
+          type: integer
+          example: 2
+        postId:
+          type: integer
+          example: 1
+        visible:
+          type: boolean
+          readOnly: true
+          description: Atributo virtual (no se guarda). false si el comentario tiene más de COMMENT_MAX_MONTHS meses.
+          example: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ComentarioDetalle:
+      allOf:
+        - $ref: "#/components/schemas/Comentario"
+        - type: object
+          properties:
+            user:
+              $ref: "#/components/schemas/UsuarioResumen"
+
+    # ── Tags ──
+    TagInput:
+      type: object
+      required: [descripcion]
+      properties:
+        descripcion:
+          type: string
+          maxLength: 50
+          description: Se guarda en minúsculas y sin espacios al inicio/fin. Única.
+          example: javascript
+    Tag:
+      type: object
+      properties:
+        tagId:
+          type: integer
+          example: 1
+        descripcion:
+          type: string
+          example: javascript
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
