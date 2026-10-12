@@ -19,10 +19,18 @@ const routerUsuarios = require("./routes/userRoutes");
 
 const routerPosts = require("./routes/postRoutes");
 
+const routerComentarios = require("./routes/commentRoutes");
+
+const routerTags = require("./routes/tagRoutes");
+
 // endpoints
 app.use("/users", routerUsuarios);
 
 app.use("/posts", routerPosts);
+
+app.use("/comments", routerComentarios);
+
+app.use("/tags", routerTags);
 
 const db = require("./db/models");
 const PORT = config.port;

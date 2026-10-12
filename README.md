@@ -97,3 +97,42 @@ No hace falta tocar el código. Por ejemplo, para pasar a PostgreSQL:
 | MariaDB | `mariadb` |
 | PostgreSQL | `pg pg-hstore` |
 | SQL Server | `tedious` |
+
+# Pruebas
+
+Las pruebas están en una colección de Postman: [`src/docs/unahur-api-collection.json`](./src/docs/unahur-api-collection.json). Cubre todos los endpoints, incluidos los casos de error, y cada request tiene tests que verifican el código HTTP y la respuesta.
+
+## Correrlas por consola con Newman
+
+[Newman](https://www.npmjs.com/package/newman) es el runner de Postman para la línea de comandos. Ya está incluido como dependencia de desarrollo, así que alcanza con `npm install`.
+
+1. Levantar el servidor en una terminal:
+   ```bash
+   npm run dev
+   ```
+2. En otra terminal, correr las pruebas:
+   ```bash
+   npm test
+   ```
+
+Al terminar, Newman muestra un resumen con los requests ejecutados y las aserciones que pasaron o fallaron. Si alguna falla, el comando termina con un código de error.
+
+Por defecto las pruebas apuntan a `http://localhost:3000` (variable `baseUrl` de la colección). Si el servidor corre en otro puerto:
+
+```bash
+npm test -- --env-var baseUrl=http://localhost:4000
+```
+
+> Las pruebas crean usuarios, posts, tags y comentarios en la base. Para no mezclarlos con datos propios, se puede levantar el servidor con una base aparte:
+> ```bash
+> DB_STORAGE=./src/data/test.db PORT=4000 npm run dev
+> npm test -- --env-var baseUrl=http://localhost:4000
+> ```
+> (En PowerShell: `$env:DB_STORAGE="./src/data/test.db"; $env:PORT=4000; npm run dev`)
+
+## Correrlas desde Postman
+
+1. En Postman, **Import** → seleccionar `src/docs/unahur-api-collection.json`.
+2. Con el servidor levantado, clic derecho sobre la colección → **Run collection** → **Run**.
+
+Los requests se ejecutan en orden: la carpeta `00 - Setup` crea los datos de prueba y guarda sus ids en variables que usan las carpetas siguientes.
