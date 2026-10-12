@@ -16,8 +16,12 @@ app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 // Rutas
 const routerUsuarios = require("./routes/userRoutes");
 
+const routerPosts = require("./routes/postRoutes");
+
 // endpoints
 app.use("/users", routerUsuarios);
+
+app.use("/posts", routerPosts);
 
 const db = require("./db/models");
 const PORT = process.env.PORT || 3000;
