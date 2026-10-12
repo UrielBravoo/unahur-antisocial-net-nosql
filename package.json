@@ -4,7 +4,7 @@
   "description": "UnaHur anti-social net - Trabajo Práctico",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js",
+    "start": "node src/index.js",
     "dev": "nodemon src/index.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
@@ -15,6 +15,7 @@
     "sequelize-cli": "^6.6.5"
   },
   "dependencies": {
+    "dotenv": "^18.0.7",
     "express": "^5.2.1",
     "joi": "^18.2.9",
     "sequelize": "^6.37.8",

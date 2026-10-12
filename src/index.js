@@ -1,3 +1,4 @@
+const config = require("./config"); // carga las variables de entorno (.env)
 const express = require("express");
 const app = express();
 const swaggerUi = require("swagger-ui-express");
@@ -24,7 +25,7 @@ app.use("/users", routerUsuarios);
 app.use("/posts", routerPosts);
 
 const db = require("./db/models");
-const PORT = process.env.PORT || 3000;
+const PORT = config.port;
 
 app.listen(PORT, async () => {
   try {

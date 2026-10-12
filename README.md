@@ -53,3 +53,17 @@ Los bonus **tampoco se ven en clase**. Requieren investigar por su cuenta más a
 
 1. Permitir subir las imágenes de un post al servidor y guardarlas en una carpeta del servidor web, en lugar de recibir solo la URL.
 2. ¿Cómo modelarían que un usuario pueda **seguir** a otros y a su vez ser seguido por muchos (followers)? Implementarlo.
+
+# Configuración
+
+Toda la configuración se hace con **variables de entorno**. Se pueden definir en un archivo `.env` en la raíz del proyecto (se carga automáticamente con `dotenv`):
+
+```bash
+cp .env.example .env
+```
+
+| Variable | Descripción | Default |
+|---|---|---|
+| `PORT` | Puerto del servidor | `3000` |
+| `NODE_ENV` | Entorno de ejecución | `development` |
+| `COMMENT_MAX_MONTHS` | Meses de antigüedad a partir de los cuales un comentario no se muestra al consultar un post | `6` |

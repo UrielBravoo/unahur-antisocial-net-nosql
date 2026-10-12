@@ -15,7 +15,10 @@ const obtenerPosts = async (req, res) => {
 };
 
 const obtenerPost = async (req, res) => {
-  res.status(200).json(req.post);
+  const post = req.post.toJSON();
+  // Solo se muestran los comentarios con menos de COMMENT_MAX_MONTHS meses
+  post.comments = (post.comments || []).filter((comentario) => comentario.visible);
+  res.status(200).json(post);
 };
 
 const crearPost = async (req, res) => {
