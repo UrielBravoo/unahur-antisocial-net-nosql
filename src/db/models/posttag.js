@@ -13,14 +13,17 @@ module.exports = (sequelize, DataTypes) => {
       // define association here
     }
   }
+  // Clave primaria compuesta (postId, tagId): un mismo tag no puede asignarse dos veces al mismo post
   PostTag.init({
     postId: {
       type: DataTypes.INTEGER,
-      allowNull: false
+      allowNull: false,
+      primaryKey: true
     },
     tagId: {
       type: DataTypes.INTEGER,
-      allowNull: false
+      allowNull: false,
+      primaryKey: true
     },
   }, {
     sequelize,
