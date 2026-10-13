@@ -1,10 +1,5 @@
 const { sequelize, Post, User, Post_images, Tag } = require("../db/models");
-const {
-  urlDeArchivo,
-  rutaDeUrl,
-  borrarArchivo,
-  borrarArchivosSubidos,
-} = require("../utils/archivos");
+const { urlDeArchivo, borrarArchivo } = require("../utils/archivos");
 
 const obtenerPosts = async (req, res) => {
   try {
@@ -45,7 +40,6 @@ const crearPost = async (req, res) => {
         .json({ message: `Los siguientes tags no existen: ${faltantes.join(", ")}` });
     }
 
-    // Post, imágenes y tags se guardan en una transacción: o se crea todo o nada
     const postId = await sequelize.transaction(async (transaction) => {
       const nuevoPost = await Post.create(
         {
@@ -94,11 +88,7 @@ const actualizarPost = async (req, res) => {
 
 const eliminarPost = async (req, res) => {
   try {
-    // Las imágenes del post se borran de la base en cascada; sus archivos hay que borrarlos a mano
-    const urls = (req.post.images || []).map((imagen) => imagen.url);
-
     await req.post.destroy();
-    await borrarArchivosSubidos(urls);
     res.status(200).json({ message: "Publicación eliminada con éxito" });
   } catch (error) {
     res.status(500).json({ message: "Error al eliminar la publicación" });
@@ -132,20 +122,15 @@ const eliminarImagen = async (req, res) => {
       return res.status(404).json({ message: "La imagen no existe en esta publicación" });
     }
 
-    const archivo = rutaDeUrl(imagen.url); // null si es una URL externa
-
     await imagen.destroy();
-    if (archivo) await borrarArchivo(archivo);
     res.status(200).json({ message: "Imagen eliminada con éxito" });
   } catch (error) {
     res.status(500).json({ message: "Error al eliminar la imagen" });
   }
 };
 
-// Imágenes subidas como archivo. Antes pasaron por el middleware recibirImagenes.
 const subirImagenes = async (req, res) => {
   try {
-    // Se registran todas juntas: o se guardan todas o ninguna
     const imagenes = await sequelize.transaction(async (transaction) => {
       const creadas = [];
       for (const archivo of req.files) {
@@ -164,7 +149,6 @@ const subirImagenes = async (req, res) => {
       imagenes,
     });
   } catch (error) {
-    // Si no se pudo registrar en la base no se dejan archivos huérfanos en el disco
     await Promise.all(req.files.map((archivo) => borrarArchivo(archivo.path)));
     res.status(500).json({ message: "Error al subir las imágenes" });
   }

@@ -83,7 +83,6 @@ const eliminarUsuario = async (req, res) => {
   try {
     const usuario = req.usuario;
 
-    // Los posts y sus imágenes se borran de la base en cascada; los archivos hay que borrarlos a mano
     const posts = await Post.findAll({
       where: { userId: usuario.userId },
       attributes: ["postId"],
