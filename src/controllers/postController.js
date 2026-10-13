@@ -40,7 +40,6 @@ const crearPost = async (req, res) => {
         .json({ message: `Los siguientes tags no existen: ${faltantes.join(", ")}` });
     }
 
-    // Post, imágenes y tags se guardan en una transacción: o se crea todo o nada
     const postId = await sequelize.transaction(async (transaction) => {
       const nuevoPost = await Post.create(
         {
@@ -106,11 +105,11 @@ const agregarImagen = async (req, res) => {
     });
 
     res.status(201).json({
-      message: "Imagen agregada con éxito",
+      message: "Imagen agregada",
       imagen,
     });
   } catch (error) {
-    res.status(500).json({ message: "Error al agregar la imagen" });
+    res.status(500).json({ message: "Imagen no agregada" });
   }
 };
 
@@ -120,20 +119,18 @@ const eliminarImagen = async (req, res) => {
       where: { imageId: req.params.imageId, postId: req.post.postId },
     });
     if (!imagen) {
-      return res.status(404).json({ message: "La imagen no existe en esta publicación" });
+      return res.status(404).json({ message: "La imagen no existe en esta publicaon" });
     }
 
     await imagen.destroy();
-    res.status(200).json({ message: "Imagen eliminada con éxito" });
+    res.status(200).json({ message: "Imagen eliminada" });
   } catch (error) {
     res.status(500).json({ message: "Error al eliminar la imagen" });
   }
 };
 
-// Imágenes subidas como archivo. Antes pasaron por el middleware recibirImagenes.
 const subirImagenes = async (req, res) => {
   try {
-    // Se registran todas juntas: o se guardan todas o ninguna
     const imagenes = await sequelize.transaction(async (transaction) => {
       const creadas = [];
       for (const archivo of req.files) {
@@ -148,13 +145,12 @@ const subirImagenes = async (req, res) => {
     });
 
     res.status(201).json({
-      message: imagenes.length === 1 ? "Imagen subida con éxito" : "Imágenes subidas con éxito",
+      message: imagenes.length === 1 ? "Imagen subida" : "Imagenes subidas",
       imagenes,
     });
   } catch (error) {
-    // Si no se pudo registrar en la base no se dejan archivos huérfanos en el disco
     await Promise.all(req.files.map((archivo) => borrarArchivo(archivo.path)));
-    res.status(500).json({ message: "Error al subir las imágenes" });
+    res.status(500).json({ message: "Error al subir las iamgenes" });
   }
 };
 

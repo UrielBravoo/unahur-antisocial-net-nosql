@@ -14,13 +14,11 @@ router.post("/", validarSchema(crearPostSchema), postController.crearPost);
 router.put("/:id", validarId, buscarPostPorId, validarPost, postController.actualizarPost);
 router.delete("/:id", validarId, buscarPostPorId, postController.eliminarPost);
 
-// Imágenes del post
 router.post("/:id/images", validarId, buscarPostPorId, validarSchema(imagenSchema), postController.agregarImagen);
 // Subir imágenes como archivo (multipart/form-data, campo "imagenes")
 router.post("/:id/images/upload", validarId, buscarPostPorId, recibirImagenes, postController.subirImagenes);
 router.delete("/:id/images/:imageId", validarId, buscarPostPorId, postController.eliminarImagen);
 
-// Tags del post
 router.post("/:id/tags/:tagId", validarId, buscarPostPorId, postController.asignarTag);
 router.delete("/:id/tags/:tagId", validarId, buscarPostPorId, postController.quitarTag);
 

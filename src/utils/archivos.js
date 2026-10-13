@@ -1,6 +1,3 @@
-// Funciones auxiliares para las imágenes que se suben al servidor.
-// Las imágenes subidas se guardan en la carpeta UPLOADS_DIR y en la base se
-// registra su ruta pública: /uploads/<nombre-del-archivo>
 const fs = require("fs");
 const path = require("path");
 const { uploads } = require("../config");
@@ -8,8 +5,6 @@ const { uploads } = require("../config");
 const CARPETA_UPLOADS = uploads.dir;
 const PREFIJO_URL = "/uploads/";
 
-// Primeros bytes ("firma") de cada formato de imagen. El tipo que declara el cliente
-// (Content-Type) se puede falsificar, el contenido real del archivo no.
 const FIRMAS = {
   "image/jpeg": (b) => b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
   "image/png": (b) =>
@@ -22,8 +17,6 @@ const FIRMAS = {
     b.subarray(0, 4).toString("latin1") === "RIFF" &&
     b.subarray(8, 12).toString("latin1") === "WEBP",
 };
-
-// true si el contenido del archivo coincide con el tipo de imagen que declaró el cliente
 const esImagenValida = async (ruta, mimetype) => {
   const verificar = FIRMAS[mimetype];
   if (!verificar) return false;
@@ -38,18 +31,14 @@ const esImagenValida = async (ruta, mimetype) => {
   }
 };
 
-// Ruta pública con la que se registra un archivo subido: /uploads/<nombre>
 const urlDeArchivo = (nombreArchivo) => `${PREFIJO_URL}${nombreArchivo}`;
 
-// Ruta en disco de una imagen subida a partir de su url. Devuelve null si la url
-// no corresponde a un archivo subido (por ejemplo una URL externa).
+
 const rutaDeUrl = (url) => {
   if (typeof url !== "string" || !url.startsWith(PREFIJO_URL)) return null;
-  // basename evita salirse de la carpeta con cosas como ../
   return path.join(CARPETA_UPLOADS, path.basename(url));
 };
 
-// Borra un archivo del disco. Si ya no existe no es un error.
 const borrarArchivo = async (ruta) => {
   try {
     await fs.promises.unlink(ruta);
@@ -58,7 +47,6 @@ const borrarArchivo = async (ruta) => {
   }
 };
 
-// Borra del disco los archivos de las urls que corresponden a imágenes subidas
 const borrarArchivosSubidos = async (urls) => {
   const rutas = urls.map(rutaDeUrl).filter(Boolean);
   await Promise.all(rutas.map(borrarArchivo));
