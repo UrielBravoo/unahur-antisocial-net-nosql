@@ -1,3 +1,4 @@
+// Carga las variables definidas en el archivo .env (si existe) en process.env
 require("dotenv").config({ quiet: true });
 const path = require("path");
 
@@ -11,13 +12,15 @@ const numeroPositivo = (valor, porDefecto) => {
 const config = {
   env,
   port: parseInt(process.env.PORT, 10) || 3000,
-  // Cantidad de meses a partir de la cual un comentario deja de mostrarse
   commentMaxMonths: parseInt(process.env.COMMENT_MAX_MONTHS, 10) || 6,
+
+
   uploads: {
     dir: path.resolve(__dirname, "..", "..", process.env.UPLOADS_DIR || "uploads"),
     maxFileSizeMb: numeroPositivo(process.env.UPLOAD_MAX_MB, 5),
     maxFiles: Math.max(1, Math.floor(numeroPositivo(process.env.UPLOAD_MAX_FILES, 5))),
   },
+
   db: {
     dialect: process.env.DB_DIALECT || "sqlite",
     database: process.env.DB_NAME || "red_anti_social",

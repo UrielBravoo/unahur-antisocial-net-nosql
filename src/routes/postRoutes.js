@@ -15,7 +15,6 @@ router.put("/:id", validarId, buscarPostPorId, validarPost, postController.actua
 router.delete("/:id", validarId, buscarPostPorId, postController.eliminarPost);
 
 router.post("/:id/images", validarId, buscarPostPorId, validarSchema(imagenSchema), postController.agregarImagen);
-// Subir imágenes como archivo (multipart/form-data, campo "imagenes")
 router.post("/:id/images/upload", validarId, buscarPostPorId, recibirImagenes, postController.subirImagenes);
 router.delete("/:id/images/:imageId", validarId, buscarPostPorId, postController.eliminarImagen);
 

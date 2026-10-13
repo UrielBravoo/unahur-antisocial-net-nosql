@@ -1,3 +1,4 @@
+
 const multer = require("multer");
 const crypto = require("crypto");
 const { uploads } = require("../config");
@@ -13,6 +14,7 @@ const TIPOS_PERMITIDOS = {
 const storage = multer.diskStorage({
   destination: CARPETA_UPLOADS, 
   filename: (req, file, cb) => {
+n
     const nombre = `${Date.now()}-${crypto.randomBytes(8).toString("hex")}`;
     cb(null, nombre + TIPOS_PERMITIDOS[file.mimetype]);
   },
@@ -66,6 +68,7 @@ const responderError = (error, res) => {
 const borrarTodos = (archivos) => Promise.all(archivos.map((archivo) => borrarArchivo(archivo.path)));
 
 const recibirImagenes = (req, res, next) => {
+  // Si multer falla, él mismo borra los archivos que ya había guardado
   subida(req, res, async (error) => {
     if (error) return responderError(error, res);
 

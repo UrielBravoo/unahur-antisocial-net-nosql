@@ -1,15 +1,17 @@
-const config = require("./config");
+const config = require("./config"); // carga las variables de entorno (.env)
 const express = require("express");
 const app = express();
 const swaggerUi = require("swagger-ui-express");
 const YAML = require("yamljs");
 const { CARPETA_UPLOADS } = require("./utils/archivos");
 
+// Carga de la especificación Swagger en YAML
 const swaggerDocument = YAML.load("./src/docs/swagger.yaml");
 
 
 app.use(express.json());
-app.set("json spaces", 2); 
+app.set("json spaces", 2); // con esta linea se incorpora el formato json para usar el postman
+
 //  Swagger
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
