@@ -96,6 +96,7 @@ Y listo. Las tablas se crean solas al arrancar (con `sequelize.sync()`), no hay 
 
 - **El puerto 3000 está ocupado**: cambiá `PORT` en el `.env`.
 - **Errores 500 raros después de bajar cambios**: probablemente cambió algún modelo y tu base local tiene las tablas viejas (`sync()` crea las que faltan pero no modifica las que ya existen). Borrá `src/data/red-anti-social.db` y volvé a levantar; se crea de nuevo vacía.
+- **`Cannot find module 'multer'`**: falta correr `npm install`.
 
 # Qué hay en la API
 
@@ -105,7 +106,7 @@ Todo se puede ver con más detalle (bodies, respuestas y errores) en `/api-docs`
 |---|---|
 | **Users** | `GET /users` · `GET /users/:id` · `POST /users` · `PUT /users/:id` · `DELETE /users/:id` |
 | **Posts** | `GET /posts` · `GET /posts/:id` · `POST /posts` · `PUT /posts/:id` · `DELETE /posts/:id` |
-| **Imágenes de un post** | `POST /posts/:id/images` · `DELETE /posts/:id/images/:imageId` |
+| **Imágenes de un post** | `POST /posts/:id/images` (por URL) · `POST /posts/:id/images/upload` (subiendo archivos) · `DELETE /posts/:id/images/:imageId` |
 | **Tags de un post** | `POST /posts/:id/tags/:tagId` · `DELETE /posts/:id/tags/:tagId` |
 | **Comments** | `GET /comments` · `GET /comments/:id` · `POST /comments` · `PUT /comments/:id` · `DELETE /comments/:id` |
 | **Tags** | `GET /tags` · `GET /tags/:id` · `GET /tags/:id/posts` · `POST /tags` · `PUT /tags/:id` · `DELETE /tags/:id` |
@@ -126,8 +127,23 @@ curl localhost:3000/posts/1
 - **Los tags se guardan en minúsculas y sin espacios**, así "JavaScript" y "javascript" son el mismo tag y no se duplican.
 - **Un post se puede crear de una con sus imágenes y tags.** Se guarda todo en una transacción: si algún tag no existe, no se crea nada.
 - **PostTag tiene clave primaria compuesta (`postId`, `tagId`)**, así la base misma impide asignar dos veces el mismo tag a un post.
-- **Las imágenes se guardan como URL** (lo que pide el MVP).
+- **Las imágenes se pueden cargar por URL** (`POST /posts/:id/images`, lo que pide el MVP) **o subiendo el archivo** (`POST /posts/:id/images/upload`, bonus). Las dos se guardan en `Post_images`.
 - **Validamos en dos niveles**: Joi en middlewares para el formato de los datos (400), y en los controllers que existan las cosas que se referencian, por ejemplo no se puede comentar un post que no existe (404). Duplicados como un tag repetido devuelven 409.
+
+## Bonus implementados
+
+### 1. Subir imágenes al servidor
+
+```bash
+curl -X POST localhost:3000/posts/1/images/upload -F "imagenes=@foto.png"
+```
+
+- Se manda como `multipart/form-data` en el campo `imagenes`. Usamos multer.
+- Se guardan en la carpeta `uploads/` con un nombre que genera el servidor y se pueden ver en `/uploads/<archivo>`.
+- En `Post_images.url` se guarda esa ruta (`/uploads/<archivo>`), no hizo falta cambiar el modelo.
+- Solo se aceptan jpeg, png, gif y webp (415 si no). También se mira el contenido del archivo y no solo la extensión. Si pesa de más da 413 y si no se manda ninguna imagen da 400.
+- Si se borra una imagen, un post o un usuario, también se borran sus archivos de `uploads/`.
+- `uploads/` no se sube al repo (está en el `.gitignore`).
 
 ## Estructura del proyecto
 
@@ -139,6 +155,7 @@ src/
 ├── middlewares/      # validaciones (Joi, ids) y búsqueda del recurso por id
 ├── schemas/          # schemas de Joi
 ├── controllers/      # la lógica de cada endpoint
+├── utils/            # funciones auxiliares (archivos subidos)
 ├── db/
 │   ├── config/       # config de Sequelize (sale de config/)
 │   ├── models/       # modelos y asociaciones
@@ -172,6 +189,9 @@ cp .env.example .env
 | `DB_USER` / `DB_PASSWORD` | Credenciales | — |
 | `DB_HOST` / `DB_PORT` | Servidor de la base | `localhost` / puerto por defecto del motor |
 | `DB_LOGGING` | `true` para loguear las consultas SQL | `false` |
+| `UPLOADS_DIR` | Carpeta donde se guardan las imágenes subidas | `uploads` |
+| `UPLOAD_MAX_MB` | Tamaño máximo de cada imagen, en MB | `5` |
+| `UPLOAD_MAX_FILES` | Máximo de imágenes por subida | `5` |
 
 ## Cambiar de motor de base de datos
 
@@ -235,3 +255,5 @@ npm test -- --env-var baseUrl=http://localhost:4000
 2. Con el servidor levantado, clic derecho sobre la colección → **Run collection** → **Run**.
 
 Los requests se ejecutan en orden: la carpeta `00 - Setup` crea los datos de prueba y guarda sus ids en variables que usan las carpetas siguientes.
+
+La carpeta `09 - Subida de imágenes` crea sus datos y los borra al final. Usa los archivos de [`src/docs/test-assets/`](./src/docs/test-assets), así que `npm test` hay que correrlo desde la raíz del proyecto.

@@ -8,6 +8,8 @@ info:
     - Los cuerpos se validan con Joi; ante datos inválidos la API responde **400** con el detalle en `error`.
     - Al consultar un post solo se devuelven los comentarios con menos de `COMMENT_MAX_MONTHS` meses de antigüedad
       (variable de entorno, por defecto 6). La visibilidad se calcula con el atributo virtual `visible` del comentario.
+    - Las imágenes de un post se agregan por URL (`POST /posts/{id}/images`) o subiendo el archivo
+      (`POST /posts/{id}/images/upload`).
   version: 1.0.0
 
 servers:
@@ -142,6 +144,7 @@ paths:
 
     delete:
       summary: Eliminar un usuario por ID
+      description: Borra también sus posts (y los archivos de sus imágenes) y comentarios.
       tags: [Users]
       responses:
         "200":
@@ -277,6 +280,7 @@ paths:
 
     delete:
       summary: Eliminar un post
+      description: Borra también sus imágenes (y los archivos subidos), comentarios y tags asignados.
       tags: [Posts]
       responses:
         "200":
@@ -321,6 +325,96 @@ paths:
         "500":
           $ref: "#/components/responses/ServerError"
 
+  /posts/{id}/images/upload:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      summary: Subir imágenes (archivos) a un post
+      description: |
+        Los archivos se mandan como `multipart/form-data` en el campo `imagenes`. Se guardan en la carpeta
+        `uploads/` y en la base queda la ruta (`/uploads/<archivo>`).
+
+        - Solo jpeg, png, gif y webp. Se revisa el contenido del archivo, no solo la extensión.
+        - Tamaño y cantidad máximos por las variables `UPLOAD_MAX_MB` y `UPLOAD_MAX_FILES` (5 por defecto).
+        - Si alguna imagen es inválida no se guarda ninguna.
+        - Para una imagen que ya está en internet usar `POST /posts/{id}/images`.
+      tags: [Post Images]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [imagenes]
+              properties:
+                imagenes:
+                  type: array
+                  description: Una o más imágenes (jpeg, png, gif o webp).
+                  items:
+                    type: string
+                    format: binary
+      responses:
+        "201":
+          description: Imágenes subidas y registradas en el post.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Imagen subida con éxito
+                  imagenes:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ImagenCompleta"
+        "400":
+          description: ID inválido, no se mandó ninguna imagen, el campo tiene otro nombre o son demasiadas imágenes.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                id:
+                  summary: ID inválido
+                  value:
+                    message: El parámetro id debe ser entero y positivo.
+                sinArchivos:
+                  summary: No se adjuntó ninguna imagen
+                  value:
+                    message: Tenés que adjuntar al menos una imagen en el campo "imagenes"
+                demasiadas:
+                  summary: Demasiadas imágenes o campo con otro nombre
+                  value:
+                    message: Se pueden subir hasta 5 imágenes por vez, en el campo "imagenes"
+        "404":
+          $ref: "#/components/responses/PostNoEncontrado"
+        "413":
+          description: Una imagen supera el tamaño máximo permitido.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                message: Cada imagen puede pesar como máximo 5 MB
+        "415":
+          description: El archivo no es una imagen permitida, o el contenido no coincide con una imagen.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                tipo:
+                  summary: Tipo de archivo no permitido
+                  value:
+                    message: Solo se permiten imágenes jpeg, png, gif o webp
+                contenido:
+                  summary: Extensión de imagen pero contenido falso
+                  value:
+                    message: El contenido de uno de los archivos no coincide con una imagen válida
+        "500":
+          $ref: "#/components/responses/ServerError"
+
   /posts/{id}/images/{imageId}:
     parameters:
       - $ref: "#/components/parameters/Id"
@@ -333,6 +427,7 @@ paths:
           minimum: 1
     delete:
       summary: Quitar una imagen de un post
+      description: Si la imagen se había subido como archivo, también se borra del disco.
       tags: [Post Images]
       responses:
         "200":
