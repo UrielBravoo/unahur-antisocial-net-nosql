@@ -26,7 +26,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nickName\": \"juancito\",\n  \"email\": \"juan@example.com\"\n}"
+              "raw": "{\n  \"nickName\": \"usr_test_1\",\n  \"email\": \"usr_test_1@example.com\"\n}"
             },
             "url": "{{baseUrl}}/users"
           }
@@ -50,7 +50,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nickName\": \"juan_perez\",\n  \"email\": \"juanperez@example.com\"\n}"
+              "raw": "{\n  \"nickName\": \"usr_test_1\",\n  \"email\": \"usr_test_1@example.com\"\n}"
             },
             "url": "{{baseUrl}}/users/1"
           }

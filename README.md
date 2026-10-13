@@ -110,11 +110,12 @@ Todo se puede ver con más detalle (bodies, respuestas y errores) en `/api-docs`
 | **Tags de un post** | `POST /posts/:id/tags/:tagId` · `DELETE /posts/:id/tags/:tagId` |
 | **Comments** | `GET /comments` · `GET /comments/:id` · `POST /comments` · `PUT /comments/:id` · `DELETE /comments/:id` |
 | **Tags** | `GET /tags` · `GET /tags/:id` · `GET /tags/:id/posts` · `POST /tags` · `PUT /tags/:id` · `DELETE /tags/:id` |
+| **Seguidores** | `POST /users/:id/following/:targetId` · `DELETE /users/:id/following/:targetId` · `GET /users/:id/following` · `GET /users/:id/followers` |
 
 Un ejemplo rápido para arrancar, creando un usuario, un tag y un post con imágenes y ese tag:
 
 ```bash
-curl -X POST localhost:3000/users -H "Content-Type: application/json" -d '{"nickName":"juancito","email":"juan@example.com"}'
+curl -X POST localhost:3000/users -H "Content-Type: application/json" -d '{"nickName":"usr_test_1","email":"usr_test_1@example.com"}'
 curl -X POST localhost:3000/tags  -H "Content-Type: application/json" -d '{"descripcion":"javascript"}'
 curl -X POST localhost:3000/posts -H "Content-Type: application/json" -d '{"descripcion":"Mi primer post","userId":1,"images":["https://picsum.photos/200"],"tags":[1]}'
 curl localhost:3000/posts/1
@@ -144,6 +145,23 @@ curl -X POST localhost:3000/posts/1/images/upload -F "imagenes=@foto.png"
 - Solo se aceptan jpeg, png, gif y webp (415 si no). También se mira el contenido del archivo y no solo la extensión. Si pesa de más da 413 y si no se manda ninguna imagen da 400.
 - Si se borra una imagen, un post o un usuario, también se borran sus archivos de `uploads/`.
 - `uploads/` no se sube al repo (está en el `.gitignore`).
+
+### 2. Seguidores
+
+Un usuario puede seguir a muchos y ser seguido por muchos, así que es una relación muchos a muchos de `User` con `User`. Se resuelve con una tabla intermedia `Follow`, parecido a `PostTag`.
+
+- `Follow` tiene `followerId` (quien sigue) y `followedId` (a quien sigue) como clave primaria compuesta, así no se puede seguir dos veces a la misma persona.
+- En `User` hay dos asociaciones: `following` (a quiénes sigue) y `followers` (quiénes lo siguen).
+- Como no hay login, quién sigue va en la ruta: `POST /users/:id/following/:targetId` es "el usuario `:id` sigue al usuario `:targetId`".
+
+| Endpoint | Qué hace | Errores |
+|---|---|---|
+| `POST /users/:id/following/:targetId` | Seguir a un usuario | 400 si se sigue a sí mismo, 404 si algún usuario no existe, 409 si ya lo seguía |
+| `DELETE /users/:id/following/:targetId` | Dejar de seguirlo | 404 si algún usuario no existe o no lo seguía |
+| `GET /users/:id/following` | A quiénes sigue | 404 si el usuario no existe |
+| `GET /users/:id/followers` | Quiénes lo siguen | 404 si el usuario no existe |
+
+Que nadie se pueda seguir a sí mismo se valida en el controller.
 
 ## Estructura del proyecto
 
@@ -256,4 +274,4 @@ npm test -- --env-var baseUrl=http://localhost:4000
 
 Los requests se ejecutan en orden: la carpeta `00 - Setup` crea los datos de prueba y guarda sus ids en variables que usan las carpetas siguientes.
 
-La carpeta `09 - Subida de imágenes` crea sus datos y los borra al final. Usa los archivos de [`src/docs/test-assets/`](./src/docs/test-assets), así que `npm test` hay que correrlo desde la raíz del proyecto.
+Las carpetas `08 - Followers` y `09 - Subida de imágenes` crean sus datos y los borran al final. Las de subida usan los archivos de [`src/docs/test-assets/`](./src/docs/test-assets), así que `npm test` hay que correrlo desde la raíz del proyecto.

@@ -29,6 +29,8 @@ tags:
     description: Comentarios de usuarios sobre un post
   - name: Tags
     description: Etiquetas que se pueden asignar a los posts
+  - name: Followers
+    description: Seguidores y seguidos entre usuarios
 
 paths:
   # ───────────────────────────── Users ─────────────────────────────
@@ -144,7 +146,7 @@ paths:
 
     delete:
       summary: Eliminar un usuario por ID
-      description: Borra también sus posts (y los archivos de sus imágenes) y comentarios.
+      description: Borra también sus posts (y los archivos de sus imágenes), comentarios y relaciones de seguimiento.
       tags: [Users]
       responses:
         "200":
@@ -789,6 +791,137 @@ paths:
         "500":
           $ref: "#/components/responses/ServerError"
 
+  # ────── flolower ──────────────
+  /users/{id}/following:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      summary: Obtener a listado de seguidos de un usuario
+      tags: [Followers]
+      responses:
+        "200":
+          description: Usuarios que sigue el usuario indicado.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UsuarioResumen"
+        "400":
+          $ref: "#/components/responses/IdInvalido"
+        "404":
+          $ref: "#/components/responses/UsuarioNoEncontrado"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /users/{id}/followers:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      summary: Obtener los seguidores de un usuario
+      tags: [Followers]
+      responses:
+        "200":
+          description: Seguidores del usuario indicado.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UsuarioResumen"
+        "400":
+          $ref: "#/components/responses/IdInvalido"
+        "404":
+          $ref: "#/components/responses/UsuarioNoEncontrado"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /users/{id}/following/{targetId}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+      - $ref: "#/components/parameters/TargetId"
+    post:
+      summary: Seguir a un usuario
+      description: |
+        El usuario `id` empieza a seguir al usuario `targetId`. Como no hay login, quién sigue va en la ruta.
+      tags: [Followers]
+      responses:
+        "201":
+          description: El usuario ahora sigue al otro.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mensaje"
+              example:
+                message: usr_test_1 ahora sigue a usr_test_2
+        "400":
+          description: Algún id no es un entero positivo, o el usuario intenta seguirse a sí mismo.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                id:
+                  summary: ID inválido
+                  value:
+                    message: El parámetro id debe ser entero y positivo.
+                siMismo:
+                  summary: Se sigue a sí mismo
+                  value:
+                    message: Un usuario no puede seguirse a sí mismo
+        "404":
+          description: El usuario que sigue o el usuario a seguir no existen.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                seguidor:
+                  summary: El usuario que sigue no existe
+                  value:
+                    message: Usuario no encontrado
+                seguido:
+                  summary: El usuario a seguir no existe
+                  value:
+                    message: El usuario a seguir no existe
+        "409":
+          description: El usuario ya sigue a ese usuario.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                message: usr_test_1 ya sigue a usr_test_2
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+    delete:
+      summary: Dejar de seguir a un usuario
+      description: El usuario `id` deja de seguir al usuario `targetId`.
+      tags: [Followers]
+      responses:
+        "200":
+          $ref: "#/components/responses/Mensaje"
+        "400":
+          $ref: "#/components/responses/IdInvalido"
+        "404":
+          description: El usuario que deja de seguir no existe, o no seguía a ese usuario.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                seguidor:
+                  summary: El usuario no existe
+                  value:
+                    message: Usuario no encontrado
+                noLoSigue:
+                  summary: No lo seguía
+                  value:
+                    message: El usuario no sigue a ese usuario
+        "500":
+          $ref: "#/components/responses/ServerError"
+
 components:
   parameters:
     Id:
@@ -809,6 +942,16 @@ components:
         type: integer
         minimum: 1
         example: 1
+
+    TargetId:
+      name: targetId
+      in: path
+      required: true
+      description: ID del usuario a seguir (o a dejar de seguir)
+      schema:
+        type: integer
+        minimum: 1
+        example: 2
 
   responses:
     Mensaje:
@@ -935,12 +1078,12 @@ components:
           minLength: 3
           maxLength: 30
           description: Único en el sistema
-          example: juancito
+          example: usr_test_1
         email:
           type: string
           format: email
           description: Único en el sistema
-          example: juan@example.com
+          example: usr_test_1@example.com
     UsuarioResumen:
       type: object
       properties:
@@ -949,7 +1092,7 @@ components:
           example: 1
         nickName:
           type: string
-          example: juancito
+          example: usr_test_1
     Usuario:
       type: object
       properties:
@@ -958,10 +1101,10 @@ components:
           example: 1
         nickName:
           type: string
-          example: juancito
+          example: usr_test_1
         email:
           type: string
-          example: juan@example.com
+          example: usr_test_1@example.com
         createdAt:
           type: string
           format: date-time
@@ -976,10 +1119,10 @@ components:
           example: 1
         nickName:
           type: string
-          example: juancito
+          example: usr_test_1
         email:
           type: string
-          example: juan@example.com
+          example: usr_test_1@example.com
         posts:
           type: array
           items:

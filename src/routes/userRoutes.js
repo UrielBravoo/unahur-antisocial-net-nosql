@@ -31,4 +31,23 @@ router.delete(
   userController.eliminarUsuario
 );
 
+// Seguidores
+router.get("/:id/following", validarId, buscarUsuarioPorId, userController.obtenerSeguidos);
+
+router.get("/:id/followers", validarId, buscarUsuarioPorId, userController.obtenerSeguidores);
+
+router.post(
+  "/:id/following/:targetId",
+  validarId,
+  buscarUsuarioPorId,
+  userController.seguirUsuario
+);
+
+router.delete(
+  "/:id/following/:targetId",
+  validarId,
+  buscarUsuarioPorId,
+  userController.dejarDeSeguir
+);
+
 module.exports = router;
