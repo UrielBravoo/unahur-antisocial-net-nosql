@@ -1,4 +1,5 @@
-const { User, Post, Comment } = require("../db/models");
+const { User, Post, Comment, Post_images } = require("../db/models");
+const { borrarArchivosSubidos } = require("../utils/archivos");
 
 const obtenerUsuarios = async (req, res) => {
   try {
@@ -82,7 +83,18 @@ const eliminarUsuario = async (req, res) => {
   try {
     const usuario = req.usuario;
 
+    // Los posts y sus imágenes se borran de la base en cascada; los archivos hay que borrarlos a mano
+    const posts = await Post.findAll({
+      where: { userId: usuario.userId },
+      attributes: ["postId"],
+    });
+    const imagenes = await Post_images.findAll({
+      where: { postId: posts.map((post) => post.postId) },
+      attributes: ["url"],
+    });
+
     await usuario.destroy();
+    await borrarArchivosSubidos(imagenes.map((imagen) => imagen.url));
 
     res.status(200).json({
       message: "Usuario eliminado con exito",

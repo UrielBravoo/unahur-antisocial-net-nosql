@@ -1,5 +1,10 @@
 const { sequelize, Post, User, Post_images, Tag } = require("../db/models");
-const { urlDeArchivo, borrarArchivo } = require("../utils/archivos");
+const {
+  urlDeArchivo,
+  rutaDeUrl,
+  borrarArchivo,
+  borrarArchivosSubidos,
+} = require("../utils/archivos");
 
 const obtenerPosts = async (req, res) => {
   try {
@@ -89,7 +94,11 @@ const actualizarPost = async (req, res) => {
 
 const eliminarPost = async (req, res) => {
   try {
+    // Las imágenes del post se borran de la base en cascada; sus archivos hay que borrarlos a mano
+    const urls = (req.post.images || []).map((imagen) => imagen.url);
+
     await req.post.destroy();
+    await borrarArchivosSubidos(urls);
     res.status(200).json({ message: "Publicación eliminada con éxito" });
   } catch (error) {
     res.status(500).json({ message: "Error al eliminar la publicación" });
@@ -123,7 +132,10 @@ const eliminarImagen = async (req, res) => {
       return res.status(404).json({ message: "La imagen no existe en esta publicación" });
     }
 
+    const archivo = rutaDeUrl(imagen.url); // null si es una URL externa
+
     await imagen.destroy();
+    if (archivo) await borrarArchivo(archivo);
     res.status(200).json({ message: "Imagen eliminada con éxito" });
   } catch (error) {
     res.status(500).json({ message: "Error al eliminar la imagen" });
