@@ -4,11 +4,7 @@ const {
 } = require('sequelize');
 module.exports = (sequelize, DataTypes) => {
   class User extends Model {
-    /**
-     * Helper method for defining associations.
-     * This method is not a part of Sequelize lifecycle.
-     * The `models/index` file will call this method automatically.
-     */
+  
     static associate(models) {
       User.hasMany(models.Post, {
         foreignKey: 'userId',
@@ -18,6 +14,27 @@ module.exports = (sequelize, DataTypes) => {
       User.hasMany(models.Comment, {
         foreignKey: 'userId',
         as: 'comments'
+      });
+
+  
+      User.belongsToMany(models.User, {
+        through: models.Follow,
+        foreignKey: 'followerId',
+        otherKey: 'followedId',
+        as: {
+          singular: 'followed',
+          plural: 'following'
+        }
+      });
+
+      User.belongsToMany(models.User, {
+        through: models.Follow,
+        foreignKey: 'followedId',
+        otherKey: 'followerId',
+        as: {
+          singular: 'follower',
+          plural: 'followers'
+        }
       });
       
     }
