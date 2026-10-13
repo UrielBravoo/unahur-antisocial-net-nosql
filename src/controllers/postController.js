@@ -1,4 +1,5 @@
 const { sequelize, Post, User, Post_images, Tag } = require("../db/models");
+const { urlDeArchivo, borrarArchivo } = require("../utils/archivos");
 
 const obtenerPosts = async (req, res) => {
   try {
@@ -129,6 +130,34 @@ const eliminarImagen = async (req, res) => {
   }
 };
 
+// Imágenes subidas como archivo. Antes pasaron por el middleware recibirImagenes.
+const subirImagenes = async (req, res) => {
+  try {
+    // Se registran todas juntas: o se guardan todas o ninguna
+    const imagenes = await sequelize.transaction(async (transaction) => {
+      const creadas = [];
+      for (const archivo of req.files) {
+        creadas.push(
+          await Post_images.create(
+            { url: urlDeArchivo(archivo.filename), postId: req.post.postId },
+            { transaction }
+          )
+        );
+      }
+      return creadas;
+    });
+
+    res.status(201).json({
+      message: imagenes.length === 1 ? "Imagen subida con éxito" : "Imágenes subidas con éxito",
+      imagenes,
+    });
+  } catch (error) {
+    // Si no se pudo registrar en la base no se dejan archivos huérfanos en el disco
+    await Promise.all(req.files.map((archivo) => borrarArchivo(archivo.path)));
+    res.status(500).json({ message: "Error al subir las imágenes" });
+  }
+};
+
 const asignarTag = async (req, res) => {
   try {
     const tag = await Tag.findByPk(req.params.tagId);
@@ -173,6 +202,7 @@ module.exports = {
   eliminarPost,
   agregarImagen,
   eliminarImagen,
+  subirImagenes,
   asignarTag,
   quitarTag,
 };
