@@ -2,6 +2,7 @@
 const {
   Model
 } = require('sequelize');
+const { commentMaxMonths } = require('../../config');
 module.exports = (sequelize, DataTypes) => {
   class Comment extends Model {
     /**
@@ -41,6 +42,17 @@ module.exports = (sequelize, DataTypes) => {
     postId: {
       type: DataTypes.INTEGER,
       allowNull: false
+    },
+    // No se guarda en la base: se calcula según COMMENT_MAX_MONTHS
+    visible: {
+      type: DataTypes.VIRTUAL,
+      get() {
+        const fecha = this.getDataValue('fecha');
+        if (!fecha) return true;
+        const limite = new Date();
+        limite.setMonth(limite.getMonth() - commentMaxMonths);
+        return new Date(fecha) >= limite;
+      }
     }
   }, {
     sequelize,

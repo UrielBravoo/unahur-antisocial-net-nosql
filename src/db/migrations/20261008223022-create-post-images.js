@@ -3,13 +3,14 @@
 module.exports = {
   async up(queryInterface, Sequelize) {
     await queryInterface.createTable('Post_images', {
-      id: {
+      imageId: {
         allowNull: false,
         autoIncrement: true,
         primaryKey: true,
         type: Sequelize.INTEGER
       },
-      image_url: {
+      url: {
+        allowNull: false,
         type: Sequelize.STRING
       },
       createdAt: {

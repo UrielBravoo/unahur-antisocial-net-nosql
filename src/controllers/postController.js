@@ -1,4 +1,4 @@
-const { Post, User, Post_images } = require("../db/models");
+const { sequelize, Post, User, Post_images, Tag } = require("../db/models");
 
 const obtenerPosts = async (req, res) => {
   try {
@@ -15,27 +15,55 @@ const obtenerPosts = async (req, res) => {
 };
 
 const obtenerPost = async (req, res) => {
-  res.status(200).json(req.post);
+  const post = req.post.toJSON();
+  // Solo se muestran los comentarios con menos de COMMENT_MAX_MONTHS meses
+  post.comments = (post.comments || []).filter((comentario) => comentario.visible);
+  res.status(200).json(post);
 };
 
 const crearPost = async (req, res) => {
   try {
-    const { descripcion, userId } = req.body;
+    const { descripcion, userId, images = [], tags = [] } = req.body;
 
     const usuarioExiste = await User.findByPk(userId);
     if (!usuarioExiste) {
       return res.status(404).json({ message: "El usuario especificado no existe" });
     }
 
-    const nuevoPost = await Post.create({
-      descripcion,
-      userId,
-      fecha: new Date(),
+    const tagsEncontrados = await Tag.findAll({ where: { tagId: tags } });
+    if (tagsEncontrados.length !== tags.length) {
+      const encontrados = tagsEncontrados.map((tag) => tag.tagId);
+      const faltantes = tags.filter((tagId) => !encontrados.includes(tagId));
+      return res
+        .status(404)
+        .json({ message: `Los siguientes tags no existen: ${faltantes.join(", ")}` });
+    }
+
+    // Post, imágenes y tags se guardan en una transacción: o se crea todo o nada
+    const postId = await sequelize.transaction(async (transaction) => {
+      const nuevoPost = await Post.create(
+        {
+          descripcion,
+          userId,
+          fecha: new Date(),
+          images: images.map((url) => ({ url })),
+        },
+        { include: [{ model: Post_images, as: "images" }], transaction }
+      );
+      await nuevoPost.setTags(tagsEncontrados, { transaction });
+      return nuevoPost.postId;
+    });
+
+    const post = await Post.findByPk(postId, {
+      include: [
+        { model: Post_images, as: "images", attributes: ["imageId", "url"] },
+        { model: Tag, as: "tags", through: { attributes: [] } },
+      ],
     });
 
     res.status(201).json({
       message: "Publicación creada con éxito",
-      post: nuevoPost,
+      post,
     });
   } catch (error) {
     res.status(500).json({ message: "Error al crear la publicación" });
@@ -70,9 +98,6 @@ const eliminarPost = async (req, res) => {
 const agregarImagen = async (req, res) => {
   try {
     const { url } = req.body;
-    if (!url) {
-      return res.status(400).json({ message: "La URL de la imagen es obligatoria" });
-    }
 
     const imagen = await Post_images.create({
       url,
@@ -88,6 +113,58 @@ const agregarImagen = async (req, res) => {
   }
 };
 
+const eliminarImagen = async (req, res) => {
+  try {
+    const imagen = await Post_images.findOne({
+      where: { imageId: req.params.imageId, postId: req.post.postId },
+    });
+    if (!imagen) {
+      return res.status(404).json({ message: "La imagen no existe en esta publicación" });
+    }
+
+    await imagen.destroy();
+    res.status(200).json({ message: "Imagen eliminada con éxito" });
+  } catch (error) {
+    res.status(500).json({ message: "Error al eliminar la imagen" });
+  }
+};
+
+const asignarTag = async (req, res) => {
+  try {
+    const tag = await Tag.findByPk(req.params.tagId);
+    if (!tag) {
+      return res.status(404).json({ message: "Tag no encontrado" });
+    }
+
+    if (await req.post.hasTag(tag)) {
+      return res.status(409).json({ message: "El tag ya está asignado a esta publicación" });
+    }
+
+    await req.post.addTag(tag);
+    res.status(201).json({ message: "Tag asignado con éxito" });
+  } catch (error) {
+    res.status(500).json({ message: "Error al asignar el tag" });
+  }
+};
+
+const quitarTag = async (req, res) => {
+  try {
+    const tag = await Tag.findByPk(req.params.tagId);
+    if (!tag) {
+      return res.status(404).json({ message: "Tag no encontrado" });
+    }
+
+    if (!(await req.post.hasTag(tag))) {
+      return res.status(404).json({ message: "El tag no está asignado a esta publicación" });
+    }
+
+    await req.post.removeTag(tag);
+    res.status(200).json({ message: "Tag quitado con éxito" });
+  } catch (error) {
+    res.status(500).json({ message: "Error al quitar el tag" });
+  }
+};
+
 module.exports = {
   obtenerPosts,
   obtenerPost,
@@ -95,4 +172,7 @@ module.exports = {
   actualizarPost,
   eliminarPost,
   agregarImagen,
+  eliminarImagen,
+  asignarTag,
+  quitarTag,
 };

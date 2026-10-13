@@ -4,12 +4,21 @@ const postController = require("../controllers/postController");
 const validarId = require("../middlewares/validarId");
 const buscarPostPorId = require("../middlewares/buscarPostPorId");
 const validarPost = require("../middlewares/validarPost");
+const validarSchema = require("../middlewares/validarSchema");
+const { crearPostSchema, imagenSchema } = require("../schemas/postSchemas");
 
 router.get("/", postController.obtenerPosts);
 router.get("/:id", validarId, buscarPostPorId, postController.obtenerPost);
-router.post("/", validarPost, postController.crearPost);
+router.post("/", validarSchema(crearPostSchema), postController.crearPost);
 router.put("/:id", validarId, buscarPostPorId, validarPost, postController.actualizarPost);
 router.delete("/:id", validarId, buscarPostPorId, postController.eliminarPost);
-router.post("/:id/images", validarId, buscarPostPorId, postController.agregarImagen);
+
+// Imágenes del post
+router.post("/:id/images", validarId, buscarPostPorId, validarSchema(imagenSchema), postController.agregarImagen);
+router.delete("/:id/images/:imageId", validarId, buscarPostPorId, postController.eliminarImagen);
+
+// Tags del post
+router.post("/:id/tags/:tagId", validarId, buscarPostPorId, postController.asignarTag);
+router.delete("/:id/tags/:tagId", validarId, buscarPostPorId, postController.quitarTag);
 
 module.exports = router;

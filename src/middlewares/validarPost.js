@@ -1,4 +1,4 @@
-const { postSchema } = require("../schemas/postSchema");
+const { postSchema } = require("../schemas/postSchemas");
 
 const validarPost = (req, res, next) => {
   const { error } = postSchema.validate(req.body);
