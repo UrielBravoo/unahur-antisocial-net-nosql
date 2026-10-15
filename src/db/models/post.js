@@ -18,12 +18,16 @@ module.exports = (sequelize, DataTypes) => {
 
       Post.hasMany(models.Post_images,{
         foreignKey:"postId",
-        as:"images"
+        as:"images",
+        onDelete:"CASCADE",
+        hooks: true
       })
 
       Post.hasMany(models.Comment, {
         foreignKey: "postId",
-        as: "comments"
+        as: "comments",
+        onDelete:"CASCADE",
+        hooks: true
       });
       
       Post.belongsToMany(models.Tag, {
