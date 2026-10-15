@@ -82,7 +82,7 @@ paths:
                 validacion:
                   summary: Validación de Joi
                   value:
-                    message: Datos invalídos
+                    message: Datos inválidos
                     error: El nickName debe tener al menos 3 caracteres
                 emailDuplicado:
                   summary: Email ya registrado

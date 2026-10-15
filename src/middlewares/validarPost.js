@@ -5,7 +5,7 @@ const validarPost = (req, res, next) => {
   if (error) {
     return res
       .status(400)
-      .json({ message: "Datos invalídos", error: error.details[0].message });
+      .json({ message: "Datos inválidos", error: error.details[0].message });
   }
   next();
 };
