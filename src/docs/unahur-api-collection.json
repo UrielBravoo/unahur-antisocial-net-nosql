@@ -92,6 +92,189 @@
             },
             "url": "{{baseUrl}}/users"
           }
+        },
+        {
+          "name": "Setup - Crear usuario A para nickName repetido (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"nickIdA\", pm.response.json().usuario.userId);",
+                  "pm.collectionVariables.set(\"nickA\", pm.response.json().usuario.nickName);",
+                  "pm.collectionVariables.set(\"nickEmailA\", pm.response.json().usuario.email);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/users",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nickName\": \"nicka_{{$timestamp}}\",\n  \"email\": \"nicka{{$timestamp}}@test.com\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Setup - Crear usuario B para nickName repetido (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"nickIdB\", pm.response.json().usuario.userId);",
+                  "pm.collectionVariables.set(\"nickB\", pm.response.json().usuario.nickName);",
+                  "pm.collectionVariables.set(\"nickEmailB\", pm.response.json().usuario.email);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/users",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nickName\": \"nickb_{{$timestamp}}\",\n  \"email\": \"nickb{{$timestamp}}@test.com\"\n}"
+            }
+          }
+        },
+        {
+          "name": "ERROR - Actualizar con el nickName de otro usuario (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Mensaje claro\", () => pm.expect(pm.response.json().message).to.eql(\"El nickName ya esta en uso\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/users/{{nickIdB}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nickName\": \"{{nickA}}\",\n  \"email\": \"{{nickEmailB}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Actualizar conservando su propio nickName (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/users/{{nickIdB}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nickName\": \"{{nickB}}\",\n  \"email\": \"{{nickEmailB}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Actualizar con un nickName libre (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/users/{{nickIdB}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nickName\": \"nickb_nuevo_{{$timestamp}}\",\n  \"email\": \"{{nickEmailB}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Limpieza - Borrar usuario A (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/users/{{nickIdA}}"
+          }
+        },
+        {
+          "name": "Limpieza - Borrar usuario B (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/users/{{nickIdB}}"
+          }
         }
       ]
     },
