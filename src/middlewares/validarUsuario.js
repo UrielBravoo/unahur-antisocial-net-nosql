@@ -1,7 +1,7 @@
 const { usuarioSchema } = require("../schemas/usuarioSchemas");
 
 const validarUsuario = (req, res, next) => {
-  const { error } = usuarioSchema.validate(req.body);
+  const { error, value } = usuarioSchema.validate(req.body);
 
   if (error) {
     return res
@@ -9,6 +9,7 @@ const validarUsuario = (req, res, next) => {
       .json({ message: "Datos inválidos", error: error.details[0].message });
   }
 
+  req.body = value;
   next();
 };
 

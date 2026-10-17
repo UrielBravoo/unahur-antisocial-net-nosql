@@ -84,6 +84,11 @@ paths:
                   value:
                     message: Datos inválidos
                     error: El nickName debe tener al menos 3 caracteres
+                nickVacio:
+                  summary: nickName vacío o solo espacios
+                  value:
+                    message: Datos inválidos
+                    error: El nickName no puede estar vacío
                 emailDuplicado:
                   summary: Email ya registrado
                   value:
@@ -1077,7 +1082,7 @@ components:
           type: string
           minLength: 3
           maxLength: 30
-          description: Único en el sistema
+          description: Único en el sistema. Se aplica trim; no se aceptan valores vacíos o solo con espacios.
           example: usr_test_1
         email:
           type: string
