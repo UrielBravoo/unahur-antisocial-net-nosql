@@ -8,12 +8,16 @@ module.exports = (sequelize, DataTypes) => {
     static associate(models) {
       User.hasMany(models.Post, {
         foreignKey: 'userId',
-        as: 'posts'
+        as: 'posts',
+        onDelete: 'CASCADE',
+        hooks:true
       });
 
       User.hasMany(models.Comment, {
         foreignKey: 'userId',
-        as: 'comments'
+        as: 'comments',
+        onDelete: 'CASCADE',
+        hooks:true
       });
 
   

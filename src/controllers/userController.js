@@ -64,6 +64,13 @@ const actualizarUsuario = async (req, res) => {
     const { nickName, email } = req.body;
     const usuario = req.usuario;
 
+    if (nickName && nickName !== usuario.nickName) {
+      const existeNick = await User.findOne({ where: { nickName } });
+      if (existeNick) {
+        return res.status(400).json({ message: "El nickName ya esta en uso" });
+      }
+    }
+
     await usuario.update({
       nickName: nickName ?? usuario.nickName,
       email: email ?? usuario.email,
