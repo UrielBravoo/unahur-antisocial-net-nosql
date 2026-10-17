@@ -275,6 +275,97 @@
             "method": "DELETE",
             "url": "{{baseUrl}}/users/{{nickIdB}}"
           }
+        },
+        {
+          "name": "ERROR - nickName vacío (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Mensaje de nickName vacío\", () => pm.expect(pm.response.json().error).to.eql(\"El nickName no puede estar vacío\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nickName\": \"\",\n  \"email\": \"vacio{{$timestamp}}@test.com\"\n}"
+            },
+            "url": "{{baseUrl}}/users"
+          }
+        },
+        {
+          "name": "ERROR - nickName solo espacios (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Mensaje de nickName vacío\", () => pm.expect(pm.response.json().error).to.eql(\"El nickName no puede estar vacío\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nickName\": \"     \",\n  \"email\": \"espacios{{$timestamp}}@test.com\"\n}"
+            },
+            "url": "{{baseUrl}}/users"
+          }
+        },
+        {
+          "name": "Crear Usuario con espacios alrededor (201, se guarda trimmeado)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"nickName guardado sin espacios\", () => {",
+                  "  const nick = pm.response.json().usuario.nickName;",
+                  "  pm.expect(nick).to.eql(nick.trim());",
+                  "  pm.expect(nick.startsWith(\"trim_\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nickName\": \"   trim_{{$timestamp}}   \",\n  \"email\": \"trim{{$timestamp}}@test.com\"\n}"
+            },
+            "url": "{{baseUrl}}/users"
+          }
         }
       ]
     },
@@ -308,6 +399,35 @@
               "mode": "raw",
               "raw": "{\n  \"nickName\": \"autor_{{$timestamp}}\",\n  \"email\": \"autor{{$timestamp}}@test.com\"\n}"
             }
+          }
+        },
+        {
+          "name": "ERROR - Actualizar con nickName solo espacios (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Mensaje de nickName vacío\", () => pm.expect(pm.response.json().error).to.eql(\"El nickName no puede estar vacío\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nickName\": \"   \",\n  \"email\": \"espacios_put{{$timestamp}}@test.com\"\n}"
+            },
+            "url": "{{baseUrl}}/users/{{userId}}"
           }
         },
         {
