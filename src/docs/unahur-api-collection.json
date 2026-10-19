@@ -1860,7 +1860,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"descripcion\": \"Post actualizado\",\n  \"userId\": {{pendUserId}}\n}"
+              "raw": "{\n  \"descripcion\": \"Post actualizado\"\n}"
             }
           }
         },
@@ -1888,7 +1888,36 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"userId\": {{pendUserId}}\n}"
+              "raw": "{}"
+            }
+          }
+        },
+        {
+          "name": "ERROR - Actualizar un post enviando userId (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Rechaza el userId\", () => pm.expect(pm.response.json().error).to.include(\"userId\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/posts/{{pendPostId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descripcion\": \"Descripción editada\",\n  \"userId\": {{pendUserId}}\n}"
             }
           }
         },
