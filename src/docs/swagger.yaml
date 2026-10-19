@@ -1189,16 +1189,12 @@ components:
           example: [1, 2]
     PostUpdateInput:
       type: object
-      required: [descripcion, userId]
-      description: Por ahora se exige el userId, pero solo se actualiza la descripción.
+      required: [descripcion]
+      description: Solo se puede editar la descripción. Si se envía el userId (u otro campo) se responde 400.
       properties:
         descripcion:
           type: string
           example: Descripción editada
-        userId:
-          type: integer
-          minimum: 1
-          example: 1
     Post:
       type: object
       properties:

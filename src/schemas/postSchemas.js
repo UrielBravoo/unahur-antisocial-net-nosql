@@ -19,9 +19,11 @@ const url = Joi.string().trim().uri().messages({
   "any.required": "La URL de la imagen es obligatoria",
 });
 
+// Al editar un post solo se puede cambiar la descripción: el autor (userId) no es editable
 const postSchema = Joi.object({
   descripcion,
-  userId,
+}).messages({
+  "object.unknown": "El campo {#label} no se puede modificar",
 });
 
 // Al crear un post se pueden mandar, opcionalmente, las imágenes (URLs) y los tags (ids)
