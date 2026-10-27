@@ -1,71 +1,12 @@
-'use strict';
-const {
-  Model
-} = require('sequelize');
-module.exports = (sequelize, DataTypes) => {
-  class Post extends Model {
-    /**
-     * Helper method for defining associations.
-     * This method is not a part of Sequelize lifecycle.
-     * The `models/index` file will call this method automatically.
-     */
-    static associate(models) {
-      // define association here
-      Post.belongsTo(models.User,{
-        foreignKey:"userId",
-        as:"user"
-      });
 
-      Post.hasMany(models.Post_images,{
-        foreignKey:"postId",
-        as:"images",
-        onDelete:"CASCADE",
-        hooks: true
-      })
+const mongoose = require('mongoose');
 
-      Post.hasMany(models.Comment, {
-        foreignKey: "postId",
-        as: "comments",
-        onDelete:"CASCADE",
-        hooks: true
-      });
-      
-      Post.belongsToMany(models.Tag, {
-        through: models.PostTag,
-        foreignKey: 'postId',
-        otherKey: 'tagId',
-        as: {
-          singular: "tag",
-          plural: "tags",
-        }
-      });
+const postSchema = new mongoose.Schema({
+  descripcion: { type: String, required: true, trim: true },
+  fecha: { type: Date, default: Date.now },
+  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  images: [{ type: String }],
+  tags: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Tag' }]
+}, { timestamps: true });
 
-
-      
-    }
-  }
-  Post.init({
-    postId: {
-      type: DataTypes.INTEGER,
-      primaryKey: true,
-      autoIncrement: true
-    },
-    descripcion: {
-      type: DataTypes.STRING,
-      allowNull: false
-    },
-    fecha: {
-      type: DataTypes.DATE,
-      defaultValue: DataTypes.NOW
-    },
-    userId: {
-      type: DataTypes.INTEGER,
-      allowNull: false
-    }
-    
-  }, {
-    sequelize,
-    modelName: 'Post',
-  });
-  return Post;
-};
+module.exports = mongoose.model('Post', postSchema);
