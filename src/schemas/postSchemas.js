@@ -1,16 +1,12 @@
 const Joi = require("joi");
+const { objectId } = require("./objectIdSchema");
 
 const descripcion = Joi.string().trim().required().messages({
   "string.empty": "La descripción no puede estar vacía",
   "any.required": "La descripción es obligatoria",
 });
 
-const userId = Joi.number().integer().positive().required().messages({
-  "number.base": "El userId debe ser un número",
-  "number.integer": "El userId debe ser entero",
-  "number.positive": "El userId debe ser positivo",
-  "any.required": "El userId es obligatorio",
-});
+const userId = objectId("userId").required();
 
 const url = Joi.string().trim().uri().messages({
   "string.base": "La URL de la imagen debe ser un texto",
@@ -34,14 +30,11 @@ const crearPostSchema = Joi.object({
     "array.base": "images debe ser una lista de URLs",
   }),
   tags: Joi.array()
-    .items(Joi.number().integer().positive())
+    .items(objectId("tag"))
     .unique()
     .messages({
       "array.base": "tags debe ser una lista de ids de tags",
       "array.unique": "tags no puede tener ids repetidos",
-      "number.base": "Cada tag debe ser un id numérico",
-      "number.integer": "Cada tag debe ser un id entero",
-      "number.positive": "Cada tag debe ser un id positivo",
     }),
 });
 

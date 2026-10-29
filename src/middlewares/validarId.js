@@ -1,12 +1,12 @@
-// Valida que todos los parámetros de la ruta (:id, :tagId, :imageId, ...) sean enteros positivos
+const { esObjectId } = require("../utils/objectId");
+
+// Valida que todos los parámetros de la ruta (:id, :tagId, :imageId, ...) sean ObjectId válidos
 const validarId = (req, res, next) => {
   for (const [nombre, valor] of Object.entries(req.params)) {
-    const idNumero = Number(valor);
-
-    if (!Number.isInteger(idNumero) || idNumero <= 0) {
+    if (!esObjectId(valor)) {
       return res
         .status(400)
-        .json({ message: `El parámetro ${nombre} debe ser entero y positivo.` });
+        .json({ message: `El parámetro ${nombre} no es un id válido.` });
     }
   }
 
