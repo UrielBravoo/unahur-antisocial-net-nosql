@@ -1,11 +1,9 @@
-const { Comment, User } = require("../db/models");
+const { Comment } = require("../db/models");
 
 const buscarComentarioPorId = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const comentario = await Comment.findByPk(id, {
-      include: [{ model: User, as: "user", attributes: ["userId", "nickName"] }],
-    });
+    const comentario = await Comment.findById(id).populate("user", "nickName");
 
     if (!comentario) {
       return res.status(404).json({ message: "Comentario no encontrado" });

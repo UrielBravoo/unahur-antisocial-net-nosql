@@ -1,23 +1,11 @@
-const { User, Post, Comment, Follow, Post_images } = require("../db/models");
+const { User, Post, Comment } = require("../db/models");
 const { borrarArchivosSubidos } = require("../utils/archivos");
 
 const obtenerUsuarios = async (req, res) => {
   try {
-    const usuarios = await User.findAll({
-      attributes: ["userId", "nickName", "email"],
-      include: [
-        {
-          model: Post,
-          as: "posts",
-          attributes: ["postId", "descripcion", "fecha"],
-        },
-        {
-          model: Comment,
-          as: "comments",
-          attributes: ["commentId", "descripcion", "fecha"],
-        },
-      ],
-    });
+    const usuarios = await User.find()
+      .populate("posts", "descripcion fecha")
+      .populate("comments", "descripcion fecha");
 
     res.status(200).json(usuarios);
   } catch (error) {
@@ -34,12 +22,12 @@ const crearUsuario = async (req, res) => {
   try {
     const { nickName, email } = req.body;
 
-    const existeEmail = await User.findOne({ where: { email } });
+    const existeEmail = await User.exists({ email });
     if (existeEmail) {
       return res.status(400).json({ message: "El email ya esta registrado" });
     }
 
-    const existeNick = await User.findOne({ where: { nickName } });
+    const existeNick = await User.exists({ nickName });
     if (existeNick) {
       return res.status(400).json({ message: "El nickName ya esta en uso" });
     }
@@ -65,16 +53,15 @@ const actualizarUsuario = async (req, res) => {
     const usuario = req.usuario;
 
     if (nickName && nickName !== usuario.nickName) {
-      const existeNick = await User.findOne({ where: { nickName } });
+      const existeNick = await User.exists({ nickName });
       if (existeNick) {
         return res.status(400).json({ message: "El nickName ya esta en uso" });
       }
     }
 
-    await usuario.update({
-      nickName: nickName ?? usuario.nickName,
-      email: email ?? usuario.email,
-    });
+    usuario.nickName = nickName ?? usuario.nickName;
+    usuario.email = email ?? usuario.email;
+    await usuario.save();
 
     res.status(200).json({
       message: "Usuario actualizado con exito",
@@ -86,22 +73,22 @@ const actualizarUsuario = async (req, res) => {
   }
 };
 
+// MongoDB no borra en cascada: hay que borrar a mano los posts del usuario, los comentarios
+// (los suyos y los que recibieron sus posts), las referencias de sus seguidores y los archivos.
+// El usuario se borra al final para que, si algo falla a mitad de camino, se pueda reintentar.
 const eliminarUsuario = async (req, res) => {
   try {
     const usuario = req.usuario;
 
-    // Los posts y sus imágenes se borran de la base en cascada; los archivos hay que borrarlos a mano
-    const posts = await Post.findAll({
-      where: { userId: usuario.userId },
-      attributes: ["postId"],
-    });
-    const imagenes = await Post_images.findAll({
-      where: { postId: posts.map((post) => post.postId) },
-      attributes: ["url"],
-    });
+    const posts = await Post.find({ userId: usuario._id }).select("images");
+    const postIds = posts.map((post) => post._id);
+    const urls = posts.flatMap((post) => post.images.map((imagen) => imagen.url));
 
-    await usuario.destroy();
-    await borrarArchivosSubidos(imagenes.map((imagen) => imagen.url));
+    await Comment.deleteMany({ $or: [{ userId: usuario._id }, { postId: { $in: postIds } }] });
+    await Post.deleteMany({ userId: usuario._id });
+    await User.updateMany({ following: usuario._id }, { $pull: { following: usuario._id } });
+    await usuario.deleteOne();
+    await borrarArchivosSubidos(urls);
 
     res.status(200).json({
       message: "Usuario eliminado con exito",
@@ -117,10 +104,7 @@ const eliminarUsuario = async (req, res) => {
 // A quiénes sigue el usuario :id
 const obtenerSeguidos = async (req, res) => {
   try {
-    const seguidos = await req.usuario.getFollowing({
-      attributes: ["userId", "nickName"],
-      joinTableAttributes: [],
-    });
+    const seguidos = await User.find({ _id: { $in: req.usuario.following } }).select("nickName");
     res.status(200).json(seguidos);
   } catch (error) {
     console.error(error);
@@ -131,10 +115,7 @@ const obtenerSeguidos = async (req, res) => {
 // Quiénes siguen al usuario :id
 const obtenerSeguidores = async (req, res) => {
   try {
-    const seguidores = await req.usuario.getFollowers({
-      attributes: ["userId", "nickName"],
-      joinTableAttributes: [],
-    });
+    const seguidores = await User.find({ following: req.usuario._id }).select("nickName");
     res.status(200).json(seguidores);
   } catch (error) {
     console.error(error);
@@ -146,38 +127,34 @@ const obtenerSeguidores = async (req, res) => {
 const seguirUsuario = async (req, res) => {
   try {
     const seguidor = req.usuario;
-    const seguidoId = Number(req.params.targetId);
+    const { targetId } = req.params;
 
-    if (seguidor.userId === seguidoId) {
+    if (seguidor._id.equals(targetId)) {
       return res
         .status(400)
         .json({ message: "Un usuario no puede seguirse a sí mismo" });
     }
 
-    const seguido = await User.findByPk(seguidoId);
+    const seguido = await User.findById(targetId).select("nickName");
     if (!seguido) {
       return res.status(404).json({ message: "El usuario a seguir no existe" });
     }
 
-    const yaLoSigue = await Follow.findOne({
-      where: { followerId: seguidor.userId, followedId: seguidoId },
-    });
-    if (yaLoSigue) {
+    // El filtro solo coincide si todavía no lo seguía (también cubre dos pedidos simultáneos)
+    const { matchedCount } = await User.updateOne(
+      { _id: seguidor._id, following: { $ne: seguido._id } },
+      { $addToSet: { following: seguido._id } }
+    );
+    if (matchedCount === 0) {
       return res.status(409).json({
         message: `${seguidor.nickName} ya sigue a ${seguido.nickName}`,
       });
     }
 
-    await Follow.create({ followerId: seguidor.userId, followedId: seguidoId });
-
     res.status(201).json({
       message: `${seguidor.nickName} ahora sigue a ${seguido.nickName}`,
     });
   } catch (error) {
-    // Si dos pedidos iguales llegan a la vez, la clave primaria compuesta frena el segundo
-    if (error.name === "SequelizeUniqueConstraintError") {
-      return res.status(409).json({ message: "El usuario ya sigue a ese usuario" });
-    }
     console.error(error);
     res.status(500).json({ message: "Error al seguir al usuario" });
   }
@@ -186,14 +163,12 @@ const seguirUsuario = async (req, res) => {
 // El usuario :id deja de seguir al usuario :targetId
 const dejarDeSeguir = async (req, res) => {
   try {
-    const eliminados = await Follow.destroy({
-      where: {
-        followerId: req.usuario.userId,
-        followedId: Number(req.params.targetId),
-      },
-    });
+    const { matchedCount } = await User.updateOne(
+      { _id: req.usuario._id, following: req.params.targetId },
+      { $pull: { following: req.params.targetId } }
+    );
 
-    if (eliminados === 0) {
+    if (matchedCount === 0) {
       return res.status(404).json({ message: "El usuario no sigue a ese usuario" });
     }
 

@@ -1,16 +1,12 @@
-const { Post, User, Post_images, Comment, Tag } = require("../db/models");
+const { Post } = require("../db/models");
 
 const buscarPostPorId = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const post = await Post.findByPk(id, {
-      include: [
-        { model: User, as: "user", attributes: ["userId", "nickName"] },
-        { model: Post_images, as: "images", attributes: ["imageId", "url"] },
-        { model: Comment, as: "comments" },
-        { model: Tag, as: "tags", through: { attributes: [] } },
-      ],
-    });
+    const post = await Post.findById(id)
+      .populate("user", "nickName")
+      .populate("tags")
+      .populate("comments");
 
     if (!post) {
       return res.status(404).json({ message: "Publicación no encontrada" });

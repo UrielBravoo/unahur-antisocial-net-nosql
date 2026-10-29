@@ -2,9 +2,7 @@ const { Comment, User, Post } = require("../db/models");
 
 const obtenerComentarios = async (req, res) => {
   try {
-    const comentarios = await Comment.findAll({
-      include: [{ model: User, as: "user", attributes: ["userId", "nickName"] }],
-    });
+    const comentarios = await Comment.find().populate("user", "nickName");
     res.status(200).json(comentarios);
   } catch (error) {
     res.status(500).json({ message: "Error al obtener los comentarios" });
@@ -19,12 +17,12 @@ const crearComentario = async (req, res) => {
   try {
     const { descripcion, userId, postId, fecha } = req.body;
 
-    const usuarioExiste = await User.findByPk(userId);
+    const usuarioExiste = await User.exists({ _id: userId });
     if (!usuarioExiste) {
       return res.status(404).json({ message: "El usuario especificado no existe" });
     }
 
-    const postExiste = await Post.findByPk(postId);
+    const postExiste = await Post.exists({ _id: postId });
     if (!postExiste) {
       return res.status(404).json({ message: "La publicación especificada no existe" });
     }
@@ -49,7 +47,8 @@ const actualizarComentario = async (req, res) => {
   try {
     const comentario = req.comentario;
 
-    await comentario.update({ descripcion: req.body.descripcion });
+    comentario.descripcion = req.body.descripcion;
+    await comentario.save();
 
     res.status(200).json({
       message: "Comentario actualizado con éxito",
@@ -62,7 +61,7 @@ const actualizarComentario = async (req, res) => {
 
 const eliminarComentario = async (req, res) => {
   try {
-    await req.comentario.destroy();
+    await req.comentario.deleteOne();
     res.status(200).json({ message: "Comentario eliminado con éxito" });
   } catch (error) {
     res.status(500).json({ message: "Error al eliminar el comentario" });

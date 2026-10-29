@@ -1,4 +1,4 @@
-const { sequelize, Post, User, Post_images, Tag } = require("../db/models");
+const { Post, User, Tag, Comment } = require("../db/models");
 const {
   urlDeArchivo,
   rutaDeUrl,
@@ -8,12 +8,7 @@ const {
 
 const obtenerPosts = async (req, res) => {
   try {
-    const posts = await Post.findAll({
-      include: [
-        { model: User, as: "user", attributes: ["userId", "nickName"] },
-        { model: Post_images, as: "images", attributes: ["imageId", "url"] },
-      ],
-    });
+    const posts = await Post.find().populate("user", "nickName");
     res.status(200).json(posts);
   } catch (error) {
     res.status(500).json({ message: "Error al obtener las publicaciones" });
@@ -31,40 +26,28 @@ const crearPost = async (req, res) => {
   try {
     const { descripcion, userId, images = [], tags = [] } = req.body;
 
-    const usuarioExiste = await User.findByPk(userId);
+    const usuarioExiste = await User.exists({ _id: userId });
     if (!usuarioExiste) {
       return res.status(404).json({ message: "El usuario especificado no existe" });
     }
 
-    const tagsEncontrados = await Tag.findAll({ where: { tagId: tags } });
+    const tagsEncontrados = await Tag.find({ _id: { $in: tags } });
     if (tagsEncontrados.length !== tags.length) {
-      const encontrados = tagsEncontrados.map((tag) => tag.tagId);
+      const encontrados = tagsEncontrados.map((tag) => tag._id.toString());
       const faltantes = tags.filter((tagId) => !encontrados.includes(tagId));
       return res
         .status(404)
         .json({ message: `Los siguientes tags no existen: ${faltantes.join(", ")}` });
     }
 
-    const postId = await sequelize.transaction(async (transaction) => {
-      const nuevoPost = await Post.create(
-        {
-          descripcion,
-          userId,
-          fecha: new Date(),
-          images: images.map((url) => ({ url })),
-        },
-        { include: [{ model: Post_images, as: "images" }], transaction }
-      );
-      await nuevoPost.setTags(tagsEncontrados, { transaction });
-      return nuevoPost.postId;
+    const post = await Post.create({
+      descripcion,
+      userId,
+      fecha: new Date(),
+      images: images.map((url) => ({ url })),
+      tags: tagsEncontrados.map((tag) => tag._id),
     });
-
-    const post = await Post.findByPk(postId, {
-      include: [
-        { model: Post_images, as: "images", attributes: ["imageId", "url"] },
-        { model: Tag, as: "tags", through: { attributes: [] } },
-      ],
-    });
+    await post.populate("tags");
 
     res.status(201).json({
       message: "Publicación creada con éxito",
@@ -80,7 +63,8 @@ const actualizarPost = async (req, res) => {
     const { descripcion } = req.body;
     const post = req.post;
 
-    await post.update({ descripcion: descripcion ?? post.descripcion });
+    post.descripcion = descripcion ?? post.descripcion;
+    await post.save();
 
     res.status(200).json({
       message: "Publicación actualizada con éxito",
@@ -91,12 +75,13 @@ const actualizarPost = async (req, res) => {
   }
 };
 
+// MongoDB no borra en cascada: hay que borrar a mano los comentarios y los archivos de las imágenes
 const eliminarPost = async (req, res) => {
   try {
-    // Las imágenes del post se borran de la base; sus archivos hay que borrarlos a mano
-    const urls = (req.post.images || []).map((imagen) => imagen.url);
+    const urls = req.post.images.map((imagen) => imagen.url);
 
-    await req.post.destroy();
+    await Comment.deleteMany({ postId: req.post._id });
+    await req.post.deleteOne();
     await borrarArchivosSubidos(urls);
     res.status(200).json({ message: "Publicación eliminada con éxito" });
   } catch (error) {
@@ -108,14 +93,12 @@ const agregarImagen = async (req, res) => {
   try {
     const { url } = req.body;
 
-    const imagen = await Post_images.create({
-      url,
-      postId: req.post.postId,
-    });
+    req.post.images.push({ url });
+    await req.post.save();
 
     res.status(201).json({
       message: "Imagen agregada con éxito",
-      imagen,
+      imagen: req.post.images.at(-1),
     });
   } catch (error) {
     res.status(500).json({ message: "Error al agregar la imagen" });
@@ -124,16 +107,15 @@ const agregarImagen = async (req, res) => {
 
 const eliminarImagen = async (req, res) => {
   try {
-    const imagen = await Post_images.findOne({
-      where: { imageId: req.params.imageId, postId: req.post.postId },
-    });
+    const imagen = req.post.images.id(req.params.imageId);
     if (!imagen) {
       return res.status(404).json({ message: "La imagen no existe en esta publicación" });
     }
 
     const archivo = rutaDeUrl(imagen.url); // null si es una URL externa
 
-    await imagen.destroy();
+    req.post.images.pull(imagen._id);
+    await req.post.save();
     if (archivo) await borrarArchivo(archivo);
     res.status(200).json({ message: "Imagen eliminada con éxito" });
   } catch (error) {
@@ -143,18 +125,10 @@ const eliminarImagen = async (req, res) => {
 
 const subirImagenes = async (req, res) => {
   try {
-    const imagenes = await sequelize.transaction(async (transaction) => {
-      const creadas = [];
-      for (const archivo of req.files) {
-        creadas.push(
-          await Post_images.create(
-            { url: urlDeArchivo(archivo.filename), postId: req.post.postId },
-            { transaction }
-          )
-        );
-      }
-      return creadas;
-    });
+    req.post.images.push(...req.files.map((archivo) => ({ url: urlDeArchivo(archivo.filename) })));
+    await req.post.save();
+
+    const imagenes = req.post.images.slice(-req.files.length);
 
     res.status(201).json({
       message: imagenes.length === 1 ? "Imagen subida con éxito" : "Imágenes subidas con éxito",
@@ -168,16 +142,20 @@ const subirImagenes = async (req, res) => {
 
 const asignarTag = async (req, res) => {
   try {
-    const tag = await Tag.findByPk(req.params.tagId);
+    const tag = await Tag.findById(req.params.tagId);
     if (!tag) {
       return res.status(404).json({ message: "Tag no encontrado" });
     }
 
-    if (await req.post.hasTag(tag)) {
+    // El filtro solo coincide si el tag todavía no estaba asignado
+    const { matchedCount } = await Post.updateOne(
+      { _id: req.post._id, tags: { $ne: tag._id } },
+      { $addToSet: { tags: tag._id } }
+    );
+    if (matchedCount === 0) {
       return res.status(409).json({ message: "El tag ya está asignado a esta publicación" });
     }
 
-    await req.post.addTag(tag);
     res.status(201).json({ message: "Tag asignado con éxito" });
   } catch (error) {
     res.status(500).json({ message: "Error al asignar el tag" });
@@ -186,16 +164,19 @@ const asignarTag = async (req, res) => {
 
 const quitarTag = async (req, res) => {
   try {
-    const tag = await Tag.findByPk(req.params.tagId);
+    const tag = await Tag.findById(req.params.tagId);
     if (!tag) {
       return res.status(404).json({ message: "Tag no encontrado" });
     }
 
-    if (!(await req.post.hasTag(tag))) {
+    const { matchedCount } = await Post.updateOne(
+      { _id: req.post._id, tags: tag._id },
+      { $pull: { tags: tag._id } }
+    );
+    if (matchedCount === 0) {
       return res.status(404).json({ message: "El tag no está asignado a esta publicación" });
     }
 
-    await req.post.removeTag(tag);
     res.status(200).json({ message: "Tag quitado con éxito" });
   } catch (error) {
     res.status(500).json({ message: "Error al quitar el tag" });
