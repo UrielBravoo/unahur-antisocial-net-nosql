@@ -21,16 +21,8 @@ const config = {
     maxFiles: Math.max(1, Math.floor(numeroPositivo(process.env.UPLOAD_MAX_FILES, 5))),
   },
 
-  db: {
-    dialect: process.env.DB_DIALECT || "sqlite",
-    database: process.env.DB_NAME || "red_anti_social",
-    username: process.env.DB_USER || null,
-    password: process.env.DB_PASSWORD || null,
-    host: process.env.DB_HOST || "localhost",
-    port: process.env.DB_PORT ? parseInt(process.env.DB_PORT, 10) : undefined,
-    storage: process.env.DB_STORAGE || "./src/data/red-anti-social.db",
-    logging: process.env.DB_LOGGING === "true" ? console.log : false,
-  },
+  // Cadena de conexión a MongoDB (local, Docker o Atlas)
+  mongodbUri: process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/unahur_antisocial",
 };
 
 module.exports = config;

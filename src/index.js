@@ -38,14 +38,12 @@ app.use("/posts", routerPosts);
 app.use("/comments", routerComentarios);
 app.use("/tags", routerTags);
 
-const PORT = config.port || 3000;
-
-const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/unahur_antisocial";
+const PORT = config.port;
 
 // Conexión a MongoDB e inicio del servidor
 app.listen(PORT, async () => {
   try {
-    await mongoose.connect(MONGO_URI);
+    await mongoose.connect(config.mongodbUri);
     console.log("Conexión exitosa a MongoDB");
     console.log(`Servidor ejecutandose en http://localhost:${PORT}`);
     console.log(`Documentación de la API en http://localhost:${PORT}/api-docs`);
