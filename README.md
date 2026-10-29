@@ -81,3 +81,72 @@ Los bonus **no se ven en clase**. Requieren investigar por su cuenta más allá 
 1. Permitir subir las imágenes de un post al servidor y guardarlas en una carpeta del servidor web, en lugar de recibir solo la URL.
 2. ¿Cómo modelarían que un usuario pueda **seguir** a otros y a su vez ser seguido por muchos (followers)? Implementarlo y comparar la solución con la que usarían en un modelo relacional.
 3. La información de los posts no varía muy seguido. ¿Qué estrategias podrían usar para que no sea consultada constantemente desde la base de datos? Implementar alguna (por ejemplo, una caché con Redis).
+
+---
+
+# Cómo levantarlo y probarlo
+
+Necesitás **Node.js 18 o más** y una instancia de **MongoDB** (local, Docker o Atlas).
+
+## 1. Instalar las dependencias
+
+```bash
+npm install
+```
+
+## 2. Configurar las variables de entorno
+
+```bash
+# En Windows: copy .env.example .env
+cp .env.example .env
+```
+
+El `.env` es opcional: todas las variables tienen un valor por defecto (ver [`src/config/index.js`](./src/config/index.js)). Solo hace falta si querés cambiar alguna.
+
+| Variable | Qué es | Por defecto |
+|---|---|---|
+| `PORT` | Puerto del servidor | `3000` |
+| `MONGODB_URI` | Cadena de conexión a MongoDB | `mongodb://127.0.0.1:27017/unahur_antisocial` |
+| `COMMENT_MAX_MONTHS` | Meses a partir de los cuales un comentario deja de mostrarse | `6` |
+| `UPLOADS_DIR` | Carpeta donde se guardan las imágenes subidas | `uploads` |
+| `UPLOAD_MAX_MB` | Tamaño máximo de cada imagen, en MB | `5` |
+| `UPLOAD_MAX_FILES` | Cantidad máxima de imágenes por subida | `5` |
+
+## 3. Levantar MongoDB
+
+Elegí una opción y, si no es la primera, poné su cadena en `MONGODB_URI`:
+
+- **Docker (recomendado):** `docker compose up -d`. Levanta MongoDB en `127.0.0.1:27017` y mongo-express en http://localhost:8081 para ver los datos. Con esta opción no hace falta cambiar nada del `.env`.
+- **MongoDB local:** instalarlo y dejarlo corriendo en el puerto 27017. La cadena por defecto ya apunta ahí.
+- **Atlas:** crear un cluster y copiar su cadena, con la forma `mongodb+srv://<usuario>:<password>@<cluster>.mongodb.net/unahur_antisocial`.
+
+## 4. Levantar la API
+
+```bash
+npm run dev     # con recarga automática (nodemon)
+# o
+npm start
+```
+
+Si todo salió bien se ve en la consola:
+
+```
+Conexión exitosa a MongoDB
+Servidor ejecutandose en http://localhost:3000
+Documentación de la API en http://localhost:3000/api-docs
+```
+
+## 5. Probar la API
+
+- **Swagger:** http://localhost:3000/api-docs
+- **Colección de pruebas:** con la API levantada, en otra terminal:
+
+  ```bash
+  npm test
+  ```
+
+  Corre con [newman](https://github.com/postmanlabs/newman) la colección [`src/docs/unahur-api-collection.json`](./src/docs/unahur-api-collection.json), que cubre todos los endpoints e incluye los casos de error. También se puede importar en Postman, Insomnia o Bruno.
+
+  La colección apunta a `http://localhost:3000`. Si cambiaste el `PORT`, editá la variable `baseUrl` de la colección.
+
+> **Ids:** MongoDB identifica los documentos con `ObjectId` (un texto de 24 caracteres hexadecimales, por ejemplo `507f1f77bcf86cd799439011`) y no con enteros como en el TP1. Los nombres de los campos no cambian (`userId`, `postId`, `commentId`, `tagId`, `imageId`); lo que cambia es su formato. Un id con formato inválido responde **400** y uno válido que no existe responde **404**.

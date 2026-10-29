@@ -29,13 +29,25 @@
               "raw": "{\n  \"nickName\": \"juancito\",\n  \"email\": \"juan@example.com\"\n}"
             },
             "url": "{{baseUrl}}/users"
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"firstUserId\", pm.response.json().usuario.userId);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Obtener Usuario por ID",
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/users/1"
+            "url": "{{baseUrl}}/users/{{firstUserId}}"
           }
         },
         {
@@ -52,14 +64,14 @@
               "mode": "raw",
               "raw": "{\n  \"nickName\": \"juan_perez\",\n  \"email\": \"juanperez@example.com\"\n}"
             },
-            "url": "{{baseUrl}}/users/1"
+            "url": "{{baseUrl}}/users/{{firstUserId}}"
           }
         },
         {
           "name": "Eliminar Usuario",
           "request": {
             "method": "DELETE",
-            "url": "{{baseUrl}}/users/1"
+            "url": "{{baseUrl}}/users/{{firstUserId}}"
           }
         },
         {
@@ -73,7 +85,7 @@
           "name": "ERROR - Usuario Inexistente (404)",
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/users/999"
+            "url": "{{baseUrl}}/users/507f1f77bcf86cd799439011"
           }
         },
         {
@@ -551,7 +563,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"descripcion\": \"Post con imágenes y tags\",\n  \"userId\": {{userId}},\n  \"images\": [\n    \"https://picsum.photos/200\",\n    \"https://picsum.photos/300\"\n  ],\n  \"tags\": [\n    {{tagAId}}\n  ]\n}"
+              "raw": "{\n  \"descripcion\": \"Post con imágenes y tags\",\n  \"userId\": \"{{userId}}\",\n  \"images\": [\n    \"https://picsum.photos/200\",\n    \"https://picsum.photos/300\"\n  ],\n  \"tags\": [\n    \"{{tagAId}}\"\n  ]\n}"
             }
           }
         },
@@ -580,7 +592,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"descripcion\": \"Post simple\",\n  \"userId\": {{userId}}\n}"
+              "raw": "{\n  \"descripcion\": \"Post simple\",\n  \"userId\": \"{{userId}}\"\n}"
             }
           }
         },
@@ -631,7 +643,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
-                  "pm.test(\"Mensaje: 999999\", () => pm.expect(pm.response.json().message).to.include(\"999999\"));"
+                  "pm.test(\"Mensaje: 507f1f77bcf86cd799439011\", () => pm.expect(pm.response.json().message).to.include(\"507f1f77bcf86cd799439011\"));"
                 ]
               }
             }
@@ -647,7 +659,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"descripcion\": \"No se crea\",\n  \"userId\": {{userId}},\n  \"tags\": [\n    999999\n  ]\n}"
+              "raw": "{\n  \"descripcion\": \"No se crea\",\n  \"userId\": \"{{userId}}\",\n  \"tags\": [\n    \"507f1f77bcf86cd799439011\"\n  ]\n}"
             }
           }
         },
@@ -675,7 +687,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"descripcion\": \"No se crea\",\n  \"userId\": {{userId}},\n  \"images\": [\n    \"no-es-una-url\"\n  ]\n}"
+              "raw": "{\n  \"descripcion\": \"No se crea\",\n  \"userId\": \"{{userId}}\",\n  \"images\": [\n    \"no-es-una-url\"\n  ]\n}"
             }
           }
         },
@@ -703,7 +715,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"descripcion\": \"No se crea\",\n  \"userId\": {{userId}},\n  \"tags\": [\n    {{tagAId}},\n    {{tagAId}}\n  ]\n}"
+              "raw": "{\n  \"descripcion\": \"No se crea\",\n  \"userId\": \"{{userId}}\",\n  \"tags\": [\n    \"{{tagAId}}\",\n    \"{{tagAId}}\"\n  ]\n}"
             }
           }
         },
@@ -731,7 +743,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"descripcion\": \"No se crea\",\n  \"userId\": 999999\n}"
+              "raw": "{\n  \"descripcion\": \"No se crea\",\n  \"userId\": \"507f1f77bcf86cd799439011\"\n}"
             }
           }
         },
@@ -759,7 +771,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"descripcion\": \"   \",\n  \"userId\": {{userId}}\n}"
+              "raw": "{\n  \"descripcion\": \"   \",\n  \"userId\": \"{{userId}}\"\n}"
             }
           }
         },
@@ -778,7 +790,7 @@
           ],
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/posts/999999"
+            "url": "{{baseUrl}}/posts/507f1f77bcf86cd799439011"
           }
         },
         {
@@ -976,7 +988,7 @@
           ],
           "request": {
             "method": "POST",
-            "url": "{{baseUrl}}/posts/999999/images",
+            "url": "{{baseUrl}}/posts/507f1f77bcf86cd799439011/images",
             "header": [
               {
                 "key": "Content-Type",
@@ -1039,7 +1051,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Incluye el post creado\", () => pm.expect(pm.response.json().map(p => p.postId)).to.include(Number(pm.collectionVariables.get(\"postId\"))));"
+                  "pm.test(\"Incluye el post creado\", () => pm.expect(pm.response.json().map(p => p.postId)).to.include(pm.collectionVariables.get(\"postId\")));"
                 ]
               }
             }
@@ -1177,7 +1189,7 @@
           ],
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/tags/999999"
+            "url": "{{baseUrl}}/tags/507f1f77bcf86cd799439011"
           }
         },
         {
@@ -1254,7 +1266,7 @@
           ],
           "request": {
             "method": "POST",
-            "url": "{{baseUrl}}/posts/{{postId}}/tags/999999"
+            "url": "{{baseUrl}}/posts/{{postId}}/tags/507f1f77bcf86cd799439011"
           }
         },
         {
@@ -1272,7 +1284,7 @@
           ],
           "request": {
             "method": "POST",
-            "url": "{{baseUrl}}/posts/999999/tags/{{tagBId}}"
+            "url": "{{baseUrl}}/posts/507f1f77bcf86cd799439011/tags/{{tagBId}}"
           }
         },
         {
@@ -1361,7 +1373,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"descripcion\": \"Buen post!\",\n  \"userId\": {{commenterId}},\n  \"postId\": {{postId}}\n}"
+              "raw": "{\n  \"descripcion\": \"Buen post!\",\n  \"userId\": \"{{commenterId}}\",\n  \"postId\": \"{{postId}}\"\n}"
             }
           }
         },
@@ -1391,7 +1403,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"descripcion\": \"Comentario viejo\",\n  \"userId\": {{commenterId}},\n  \"postId\": {{postId}},\n  \"fecha\": \"2020-01-01\"\n}"
+              "raw": "{\n  \"descripcion\": \"Comentario viejo\",\n  \"userId\": \"{{commenterId}}\",\n  \"postId\": \"{{postId}}\",\n  \"fecha\": \"2020-01-01\"\n}"
             }
           }
         },
@@ -1404,7 +1416,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Incluye el nuevo y no el antiguo\", () => { const ids = pm.response.json().comments.map(c => c.commentId); pm.expect(ids).to.include(Number(pm.collectionVariables.get(\"commentId\"))); pm.expect(ids).to.not.include(Number(pm.collectionVariables.get(\"commentViejoId\"))); });"
+                  "pm.test(\"Incluye el nuevo y no el antiguo\", () => { const ids = pm.response.json().comments.map(c => c.commentId); pm.expect(ids).to.include(pm.collectionVariables.get(\"commentId\")); pm.expect(ids).to.not.include(pm.collectionVariables.get(\"commentViejoId\")); });"
                 ]
               }
             }
@@ -1504,7 +1516,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"descripcion\": \"No se crea\",\n  \"userId\": {{commenterId}},\n  \"postId\": 999999\n}"
+              "raw": "{\n  \"descripcion\": \"No se crea\",\n  \"userId\": \"{{commenterId}}\",\n  \"postId\": \"507f1f77bcf86cd799439011\"\n}"
             }
           }
         },
@@ -1533,7 +1545,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"descripcion\": \"No se crea\",\n  \"userId\": 999999,\n  \"postId\": {{postId}}\n}"
+              "raw": "{\n  \"descripcion\": \"No se crea\",\n  \"userId\": \"507f1f77bcf86cd799439011\",\n  \"postId\": \"{{postId}}\"\n}"
             }
           }
         },
@@ -1561,7 +1573,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"userId\": {{commenterId}},\n  \"postId\": {{postId}}\n}"
+              "raw": "{\n  \"userId\": \"{{commenterId}}\",\n  \"postId\": \"{{postId}}\"\n}"
             }
           }
         },
@@ -1589,7 +1601,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"descripcion\": \"No se crea\",\n  \"userId\": {{commenterId}},\n  \"postId\": {{postId}},\n  \"fecha\": \"2999-01-01\"\n}"
+              "raw": "{\n  \"descripcion\": \"No se crea\",\n  \"userId\": \"{{commenterId}}\",\n  \"postId\": \"{{postId}}\",\n  \"fecha\": \"2999-01-01\"\n}"
             }
           }
         },
@@ -1636,7 +1648,7 @@
           ],
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/comments/999999"
+            "url": "{{baseUrl}}/comments/507f1f77bcf86cd799439011"
           }
         },
         {
@@ -1832,7 +1844,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"descripcion\": \"Post original\",\n  \"userId\": {{pendUserId}}\n}"
+              "raw": "{\n  \"descripcion\": \"Post original\",\n  \"userId\": \"{{pendUserId}}\"\n}"
             }
           }
         },
@@ -1917,7 +1929,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"descripcion\": \"Descripción editada\",\n  \"userId\": {{pendUserId}}\n}"
+              "raw": "{\n  \"descripcion\": \"Descripción editada\",\n  \"userId\": \"{{pendUserId}}\"\n}"
             }
           }
         },
@@ -1936,7 +1948,7 @@
           ],
           "request": {
             "method": "PUT",
-            "url": "{{baseUrl}}/posts/999999",
+            "url": "{{baseUrl}}/posts/507f1f77bcf86cd799439011",
             "header": [
               {
                 "key": "Content-Type",
@@ -1945,7 +1957,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"descripcion\": \"No existe\",\n  \"userId\": {{pendUserId}}\n}"
+              "raw": "{\n  \"descripcion\": \"No existe\",\n  \"userId\": \"{{pendUserId}}\"\n}"
             }
           }
         },
@@ -1992,7 +2004,7 @@
           ],
           "request": {
             "method": "DELETE",
-            "url": "{{baseUrl}}/tags/123123"
+            "url": "{{baseUrl}}/tags/507f1f77bcf86cd799439011"
           }
         },
         {
@@ -2193,7 +2205,7 @@
           ],
           "request": {
             "method": "POST",
-            "url": "{{baseUrl}}/users/{{segA}}/following/999999"
+            "url": "{{baseUrl}}/users/{{segA}}/following/507f1f77bcf86cd799439011"
           }
         },
         {
@@ -2211,7 +2223,7 @@
           ],
           "request": {
             "method": "POST",
-            "url": "{{baseUrl}}/users/999999/following/{{segB}}"
+            "url": "{{baseUrl}}/users/507f1f77bcf86cd799439011/following/{{segB}}"
           }
         },
         {
@@ -2260,7 +2272,7 @@
                 "exec": [
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
                   "const ids = pm.response.json().map(u => u.userId);",
-                  "pm.test(\"A sigue a B y a C\", () => pm.expect(ids).to.have.members([Number(pm.collectionVariables.get(\"segB\")), Number(pm.collectionVariables.get(\"segC\"))]));"
+                  "pm.test(\"A sigue a B y a C\", () => pm.expect(ids).to.have.members([pm.collectionVariables.get(\"segB\"), pm.collectionVariables.get(\"segC\")]));"
                 ]
               }
             }
@@ -2280,7 +2292,7 @@
                 "exec": [
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
                   "const ids = pm.response.json().map(u => u.userId);",
-                  "pm.test(\"A es el único seguidor de B\", () => pm.expect(ids).to.eql([Number(pm.collectionVariables.get(\"segA\"))]));"
+                  "pm.test(\"A es el único seguidor de B\", () => pm.expect(ids).to.eql([pm.collectionVariables.get(\"segA\")]));"
                 ]
               }
             }
@@ -2324,7 +2336,7 @@
           ],
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/users/999999/following"
+            "url": "{{baseUrl}}/users/507f1f77bcf86cd799439011/following"
           }
         },
         {
@@ -2342,7 +2354,7 @@
           ],
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/users/999999/followers"
+            "url": "{{baseUrl}}/users/507f1f77bcf86cd799439011/followers"
           }
         },
         {
@@ -2414,7 +2426,7 @@
           ],
           "request": {
             "method": "DELETE",
-            "url": "{{baseUrl}}/users/999999/following/{{segB}}"
+            "url": "{{baseUrl}}/users/507f1f77bcf86cd799439011/following/{{segB}}"
           }
         },
         {
@@ -2445,7 +2457,7 @@
                 "exec": [
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
                   "const ids = pm.response.json().map(u => u.userId);",
-                  "pm.test(\"Solo sigue a B\", () => pm.expect(ids).to.eql([Number(pm.collectionVariables.get(\"segB\"))]));"
+                  "pm.test(\"Solo sigue a B\", () => pm.expect(ids).to.eql([pm.collectionVariables.get(\"segB\")]));"
                 ]
               }
             }
@@ -2587,7 +2599,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"descripcion\": \"Post para probar la subida de imágenes\",\n  \"userId\": {{upUserId}}\n}"
+              "raw": "{\n  \"descripcion\": \"Post para probar la subida de imágenes\",\n  \"userId\": \"{{upUserId}}\"\n}"
             }
           }
         },
@@ -2863,7 +2875,7 @@
           ],
           "request": {
             "method": "POST",
-            "url": "{{baseUrl}}/posts/999999/images/upload",
+            "url": "{{baseUrl}}/posts/507f1f77bcf86cd799439011/images/upload",
             "body": {
               "mode": "formdata",
               "formdata": [
@@ -3070,7 +3082,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"descripcion\": \"Post que se borra con comentarios\",\n  \"userId\": {{casAutorId}}\n}"
+              "raw": "{\n  \"descripcion\": \"Post que se borra con comentarios\",\n  \"userId\": \"{{casAutorId}}\"\n}"
             }
           }
         },
@@ -3099,7 +3111,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"descripcion\": \"Comentario que se tiene que borrar en cascada\",\n  \"userId\": {{casComentadorId}},\n  \"postId\": {{casPostId}}\n}"
+              "raw": "{\n  \"descripcion\": \"Comentario que se tiene que borrar en cascada\",\n  \"userId\": \"{{casComentadorId}}\",\n  \"postId\": \"{{casPostId}}\"\n}"
             }
           }
         },
@@ -3182,7 +3194,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"descripcion\": \"Post que se borra al borrar al autor\",\n  \"userId\": {{casAutorId}}\n}"
+              "raw": "{\n  \"descripcion\": \"Post que se borra al borrar al autor\",\n  \"userId\": \"{{casAutorId}}\"\n}"
             }
           }
         },
@@ -3211,7 +3223,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"descripcion\": \"Comentario que se tiene que borrar en cascada\",\n  \"userId\": {{casAutorId}},\n  \"postId\": {{casPost2Id}}\n}"
+              "raw": "{\n  \"descripcion\": \"Comentario que se tiene que borrar en cascada\",\n  \"userId\": \"{{casAutorId}}\",\n  \"postId\": \"{{casPost2Id}}\"\n}"
             }
           }
         },
@@ -3240,7 +3252,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"descripcion\": \"Comentario que se tiene que borrar en cascada\",\n  \"userId\": {{casComentadorId}},\n  \"postId\": {{casPost2Id}}\n}"
+              "raw": "{\n  \"descripcion\": \"Comentario que se tiene que borrar en cascada\",\n  \"userId\": \"{{casComentadorId}}\",\n  \"postId\": \"{{casPost2Id}}\"\n}"
             }
           }
         },
