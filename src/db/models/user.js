@@ -5,7 +5,7 @@ const { opcionesJSON } = require('../transformarId');
 // obtienen buscando a quienes lo tienen en su `following`, así no hay dos arrays que mantener
 // sincronizados (MongoDB standalone no tiene transacciones multi-documento).
 const userSchema = new mongoose.Schema({
-  nickName: { type: String, required: true, trim: true },
+nickName: { type: String, required: true, trim: true },
   email: { type: String, required: true, unique: true, trim: true },
   following: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }]
 }, {
@@ -15,6 +15,11 @@ const userSchema = new mongoose.Schema({
 });
 
 userSchema.index({ following: 1 });
+
+userSchema.index(
+  { nickName: 1 },
+  { unique: true, collation: { locale: 'es', strength: 2 } }
+);
 
 // Posts y comentarios del usuario: se traen con populate, no se guardan en el usuario
 userSchema.virtual('posts', { ref: 'Post', localField: '_id', foreignField: 'userId' });
