@@ -31,12 +31,15 @@ const routerUsuarios = require("./routes/userRoutes");
 const routerPosts = require("./routes/postRoutes");
 const routerComentarios = require("./routes/commentRoutes");
 const routerTags = require("./routes/tagRoutes");
+const { rutaNoEncontrada, manejarErrores } = require("./middlewares/manejarErrores");
 
 // endpoints
 app.use("/users", routerUsuarios);
 app.use("/posts", routerPosts);
 app.use("/comments", routerComentarios);
 app.use("/tags", routerTags);
+app.use(rutaNoEncontrada);
+app.use(manejarErrores);
 
 const PORT = config.port;
 

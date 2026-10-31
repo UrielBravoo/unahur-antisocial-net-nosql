@@ -18,7 +18,7 @@ const obtenerUsuario = async (req, res) => {
   res.status(200).json(req.usuario);
 };
 
-const crearUsuario = async (req, res) => {
+const crearUsuario = async (req, res, next) => {
   try {
     const { nickName, email } = req.body;
 
@@ -41,13 +41,12 @@ const crearUsuario = async (req, res) => {
       message: "Usuario creado con exito",
       usuario,
     });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Error al crear el usuario" });
+    } catch (error) {
+    next(error);
   }
 };
 
-const actualizarUsuario = async (req, res) => {
+const actualizarUsuario = async (req, res, next) => {
   try {
     const { nickName, email } = req.body;
     const usuario = req.usuario;
@@ -68,8 +67,7 @@ const actualizarUsuario = async (req, res) => {
       usuario,
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Error al actualizar el usuario" });
+    next(error);
   }
 };
 
