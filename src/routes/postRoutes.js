@@ -3,16 +3,15 @@ const router = Router();
 const postController = require("../controllers/postController");
 const validarId = require("../middlewares/validarId");
 const buscarPostPorId = require("../middlewares/buscarPostPorId");
-const validarPost = require("../middlewares/validarPost");
 const validarSchema = require("../middlewares/validarSchema");
 const recibirImagenes = require("../middlewares/recibirImagenes");
 const { verificarExistencia, verificarTags } = require("../middlewares/verificarExistencia");
 const { User, Tag } = require("../db/models");
+const { crearPostSchema, imagenSchema, postSchema } = require("../schemas/postSchemas");
 
 const existeTagDeRuta = verificarExistencia(Tag, {
   campo: "tagId", desde: "params", mensaje: "Tag no encontrado", guardarEn: "tag",
 });
-const { crearPostSchema, imagenSchema } = require("../schemas/postSchemas");
 
 router.get("/", postController.obtenerPosts);
 router.get("/:id", validarId, buscarPostPorId, postController.obtenerPost);
@@ -23,7 +22,7 @@ router.post(
   verificarTags(Tag),
   postController.crearPost
 );
-router.put("/:id", validarId, buscarPostPorId, validarPost, postController.actualizarPost);
+router.put("/:id", validarId, buscarPostPorId, validarSchema(postSchema), postController.actualizarPost);
 router.delete("/:id", validarId, buscarPostPorId, postController.eliminarPost);
 
 router.post("/:id/images", validarId, buscarPostPorId, validarSchema(imagenSchema), postController.agregarImagen);

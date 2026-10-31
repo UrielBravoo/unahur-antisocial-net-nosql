@@ -21,27 +21,12 @@ const obtenerUsuario = async (req, res) => {
 const crearUsuario = async (req, res, next) => {
   try {
     const { nickName, email } = req.body;
-
-    const existeEmail = await User.exists({ email });
-    if (existeEmail) {
-      return res.status(400).json({ message: "El email ya esta registrado" });
-    }
-
-    const existeNick = await User.exists({ nickName });
-    if (existeNick) {
-      return res.status(400).json({ message: "El nickName ya esta en uso" });
-    }
-
-    const usuario = await User.create({
-      nickName,
-      email,
-    });
-
+    const usuario = await User.create({ nickName, email });
     res.status(201).json({
       message: "Usuario creado con exito",
       usuario,
     });
-    } catch (error) {
+  } catch (error) {
     next(error);
   }
 };
@@ -50,18 +35,9 @@ const actualizarUsuario = async (req, res, next) => {
   try {
     const { nickName, email } = req.body;
     const usuario = req.usuario;
-
-    if (nickName && nickName !== usuario.nickName) {
-      const existeNick = await User.exists({ nickName });
-      if (existeNick) {
-        return res.status(400).json({ message: "El nickName ya esta en uso" });
-      }
-    }
-
     usuario.nickName = nickName ?? usuario.nickName;
     usuario.email = email ?? usuario.email;
     await usuario.save();
-
     res.status(200).json({
       message: "Usuario actualizado con exito",
       usuario,

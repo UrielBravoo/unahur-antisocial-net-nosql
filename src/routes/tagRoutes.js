@@ -5,6 +5,7 @@ const validarId = require("../middlewares/validarId");
 const buscarTagPorId = require("../middlewares/buscarTagPorId");
 const validarSchema = require("../middlewares/validarSchema");
 const { tagSchema } = require("../schemas/tagSchemas");
+const { verificarTagDuplicado } = require("../middlewares/verificarDuplicados");
 
 router.get("/", tagController.obtenerTags);
 
@@ -17,13 +18,14 @@ router.get(
   tagController.obtenerPostsDeTag
 );
 
-router.post("/", validarSchema(tagSchema), tagController.crearTag);
+router.post("/", validarSchema(tagSchema), verificarTagDuplicado, tagController.crearTag);
 
 router.put(
   "/:id",
   validarId,
   buscarTagPorId,
   validarSchema(tagSchema),
+  verificarTagDuplicado,
   tagController.actualizarTag
 );
 

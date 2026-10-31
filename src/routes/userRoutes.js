@@ -3,7 +3,9 @@ const router = Router();
 const userController = require("../controllers/userController");
 const validarId = require("../middlewares/validarId");
 const buscarUsuarioPorId = require("../middlewares/buscarUsuarioPorId");
-const validarUsuario = require("../middlewares/validarUsuario");
+const validarSchema = require("../middlewares/validarSchema");
+const { usuarioSchema, actualizarUsuarioSchema } = require("../schemas/usuarioSchemas");
+const { verificarUsuarioDuplicado } = require("../middlewares/verificarDuplicados");
 const { verificarExistencia } = require("../middlewares/verificarExistencia");
 const { User } = require("../db/models");
 
@@ -16,13 +18,19 @@ router.get(
   userController.obtenerUsuario
 );
 
-router.post("/", validarUsuario, userController.crearUsuario);
+router.post(
+  "/",
+  validarSchema(usuarioSchema),
+  verificarUsuarioDuplicado,
+  userController.crearUsuario
+);
 
 router.put(
   "/:id",
   validarId,
   buscarUsuarioPorId,
-  validarUsuario,
+  validarSchema(actualizarUsuarioSchema),
+  verificarUsuarioDuplicado,
   userController.actualizarUsuario
 );
 

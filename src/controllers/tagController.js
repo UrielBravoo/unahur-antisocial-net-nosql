@@ -26,11 +26,6 @@ const crearTag = async (req, res) => {
   try {
     const { descripcion } = req.body;
 
-    const existe = await Tag.exists({ descripcion });
-    if (existe) {
-      return res.status(409).json({ message: "El tag ya existe" });
-    }
-
     const tag = await Tag.create({ descripcion });
 
     res.status(201).json({
@@ -46,11 +41,6 @@ const actualizarTag = async (req, res) => {
   try {
     const { descripcion } = req.body;
     const tag = req.tag;
-
-    const existe = await Tag.exists({ descripcion, _id: { $ne: tag._id } });
-    if (existe) {
-      return res.status(409).json({ message: "Ya existe otro tag con esa descripción" });
-    }
 
     tag.descripcion = descripcion;
     await tag.save();

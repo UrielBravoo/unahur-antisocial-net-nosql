@@ -14,6 +14,12 @@ const usuarioSchema = Joi.object({
   }),
 });
 
+const actualizarUsuarioSchema = usuarioSchema
+  .fork(["nickName", "email"], (campo) => campo.optional())
+  .min(1)
+  .messages({ "object.min": "Hay que enviar al menos nickName o email" });
+
 module.exports = {
   usuarioSchema,
+  actualizarUsuarioSchema,
 };
