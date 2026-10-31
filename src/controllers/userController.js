@@ -133,10 +133,7 @@ const seguirUsuario = async (req, res) => {
         .json({ message: "Un usuario no puede seguirse a sí mismo" });
     }
 
-    const seguido = await User.findById(targetId).select("nickName");
-    if (!seguido) {
-      return res.status(404).json({ message: "El usuario a seguir no existe" });
-    }
+    const seguido = req.seguido;
 
     // El filtro solo coincide si todavía no lo seguía (también cubre dos pedidos simultáneos)
     const { matchedCount } = await User.updateOne(

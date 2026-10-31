@@ -4,6 +4,8 @@ const userController = require("../controllers/userController");
 const validarId = require("../middlewares/validarId");
 const buscarUsuarioPorId = require("../middlewares/buscarUsuarioPorId");
 const validarUsuario = require("../middlewares/validarUsuario");
+const { verificarExistencia } = require("../middlewares/verificarExistencia");
+const { User } = require("../db/models");
 
 router.get("/", userController.obtenerUsuarios);
 
@@ -40,9 +42,11 @@ router.post(
   "/:id/following/:targetId",
   validarId,
   buscarUsuarioPorId,
+  verificarExistencia(User, {
+    campo: "targetId", desde: "params", mensaje: "El usuario a seguir no existe", guardarEn: "seguido",
+  }),
   userController.seguirUsuario
 );
-
 router.delete(
   "/:id/following/:targetId",
   validarId,

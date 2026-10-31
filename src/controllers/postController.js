@@ -1,4 +1,4 @@
-const { Post, User, Tag, Comment } = require("../db/models");
+const { Post, Comment } = require("../db/models");
 const {
   urlDeArchivo,
   rutaDeUrl,
@@ -22,30 +22,17 @@ const obtenerPost = async (req, res) => {
   res.status(200).json(post);
 };
 
+// La existencia del usuario y de los tags ya la verificaron los middlewares
 const crearPost = async (req, res) => {
   try {
     const { descripcion, userId, images = [], tags = [] } = req.body;
-
-    const usuarioExiste = await User.exists({ _id: userId });
-    if (!usuarioExiste) {
-      return res.status(404).json({ message: "El usuario especificado no existe" });
-    }
-
-    const tagsEncontrados = await Tag.find({ _id: { $in: tags } });
-    if (tagsEncontrados.length !== tags.length) {
-      const encontrados = tagsEncontrados.map((tag) => tag._id.toString());
-      const faltantes = tags.filter((tagId) => !encontrados.includes(tagId));
-      return res
-        .status(404)
-        .json({ message: `Los siguientes tags no existen: ${faltantes.join(", ")}` });
-    }
 
     const post = await Post.create({
       descripcion,
       userId,
       fecha: new Date(),
       images: images.map((url) => ({ url })),
-      tags: tagsEncontrados.map((tag) => tag._id),
+      tags,
     });
     await post.populate("tags");
 
@@ -142,12 +129,8 @@ const subirImagenes = async (req, res) => {
 
 const asignarTag = async (req, res) => {
   try {
-    const tag = await Tag.findById(req.params.tagId);
-    if (!tag) {
-      return res.status(404).json({ message: "Tag no encontrado" });
-    }
+    const tag = req.tag;
 
-    // El filtro solo coincide si el tag todavía no estaba asignado
     const { matchedCount } = await Post.updateOne(
       { _id: req.post._id, tags: { $ne: tag._id } },
       { $addToSet: { tags: tag._id } }
@@ -164,10 +147,7 @@ const asignarTag = async (req, res) => {
 
 const quitarTag = async (req, res) => {
   try {
-    const tag = await Tag.findById(req.params.tagId);
-    if (!tag) {
-      return res.status(404).json({ message: "Tag no encontrado" });
-    }
+    const tag = req.tag;
 
     const { matchedCount } = await Post.updateOne(
       { _id: req.post._id, tags: tag._id },

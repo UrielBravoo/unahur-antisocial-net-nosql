@@ -4,6 +4,8 @@ const commentController = require("../controllers/commentController");
 const validarId = require("../middlewares/validarId");
 const buscarComentarioPorId = require("../middlewares/buscarComentarioPorId");
 const validarSchema = require("../middlewares/validarSchema");
+const { verificarExistencia } = require("../middlewares/verificarExistencia");
+const { User, Post } = require("../db/models");
 const {
   crearComentarioSchema,
   actualizarComentarioSchema,
@@ -21,6 +23,8 @@ router.get(
 router.post(
   "/",
   validarSchema(crearComentarioSchema),
+  verificarExistencia(User, { campo: "userId", mensaje: "El usuario especificado no existe" }),
+  verificarExistencia(Post, { campo: "postId", mensaje: "La publicación especificada no existe" }),
   commentController.crearComentario
 );
 

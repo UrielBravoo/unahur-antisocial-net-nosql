@@ -17,16 +17,7 @@ const crearComentario = async (req, res) => {
   try {
     const { descripcion, userId, postId, fecha } = req.body;
 
-    const usuarioExiste = await User.exists({ _id: userId });
-    if (!usuarioExiste) {
-      return res.status(404).json({ message: "El usuario especificado no existe" });
-    }
-
-    const postExiste = await Post.exists({ _id: postId });
-    if (!postExiste) {
-      return res.status(404).json({ message: "La publicación especificada no existe" });
-    }
-
+  
     const comentario = await Comment.create({
       descripcion,
       userId,
