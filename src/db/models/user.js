@@ -5,7 +5,7 @@ const { opcionesJSON } = require('../transformarId');
 // obtienen buscando a quienes lo tienen en su `following`, así no hay dos arrays que mantener
 // sincronizados (MongoDB standalone no tiene transacciones multi-documento).
 const userSchema = new mongoose.Schema({
-nickName: { type: String, required: true, trim: true },
+  nickName: { type: String, required: true, trim: true },
   email: { type: String, required: true, unique: true, trim: true },
   following: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }]
 }, {
