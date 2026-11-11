@@ -22,7 +22,6 @@ const obtenerPost = async (req, res) => {
   res.status(200).json(post);
 };
 
-// La existencia del usuario y de los tags ya la verificaron los middlewares
 const crearPost = async (req, res) => {
   try {
     const { descripcion, userId, images = [], tags = [] } = req.body;
@@ -48,10 +47,16 @@ const crearPost = async (req, res) => {
 const actualizarPost = async (req, res) => {
   try {
     const { descripcion } = req.body;
-    const post = req.post;
+    const postInstance = req.post;
 
-    post.descripcion = descripcion ?? post.descripcion;
-    await post.save();
+    postInstance.descripcion = descripcion ?? postInstance.descripcion;
+    await postInstance.save();
+
+    // Filtra comentarios no visibles antes de responder
+    const post = postInstance.toJSON({ virtuals: true });
+    if (post.comments) {
+      post.comments = post.comments.filter((comentario) => comentario.visible);
+    }
 
     res.status(200).json({
       message: "Publicación actualizada con éxito",
@@ -62,7 +67,6 @@ const actualizarPost = async (req, res) => {
   }
 };
 
-// MongoDB no borra en cascada: hay que borrar a mano los comentarios y los archivos de las imágenes
 const eliminarPost = async (req, res) => {
   try {
     const urls = req.post.images.map((imagen) => imagen.url);
@@ -147,7 +151,7 @@ const asignarTag = async (req, res) => {
 
 const quitarTag = async (req, res) => {
   try {
-     const tag = req.tag;
+    const tag = req.tag;
 
     const { matchedCount } = await Post.updateOne(
       { _id: req.post._id, tags: tag._id },
@@ -175,4 +179,3 @@ module.exports = {
   asignarTag,
   quitarTag,
 };
-    
