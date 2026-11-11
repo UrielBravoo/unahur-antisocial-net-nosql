@@ -1,3 +1,5 @@
+> **Nota:** este es el README del TP1 (versión con Sequelize y SQLite), que se conserva como referencia. Para el TP2 (MongoDB) ver el [README](./README.md).
+
 # Red Anti-Social
 
 Se solicita el modelado y desarrollo del backend de una red social llamada **“UnaHur Anti-Social Net”**, inspirada en plataformas populares donde los usuarios publican contenido y reciben comentarios sobre él.

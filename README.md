@@ -1,131 +1,105 @@
-# UnaHur - Red Anti-Social - 2026 - C2 - TP2 (MongoDB)
+# UnaHur Anti-Social Net — API (TP2, MongoDB)
 
-Se solicita el modelado y desarrollo del backend de una red social llamada **“UnaHur Anti-Social Net”**, inspirada en plataformas populares donde los usuarios publican contenido y reciben comentarios sobre él.
+Backend de la red social **UnaHur Anti-Social Net**: usuarios que publican posts con imágenes y tags, comentarios con ocultamiento por antigüedad y seguidores. Es la segunda etapa del TP1: misma API (mismo contrato), pero con la persistencia migrada de Sequelize a **MongoDB con Mongoose**.
+
+- **Stack:** Node.js + Express, MongoDB + Mongoose, validación con Joi en middlewares, multer para subir imágenes.
+- **Documentación:** Swagger en `/api-docs` ([`src/docs/swagger.yaml`](./src/docs/swagger.yaml)).
+- **Pruebas:** colección Postman/Newman ([`src/docs/unahur-api-collection.json`](./src/docs/unahur-api-collection.json)) y tests unitarios en [`test/`](./test).
+- **Modelo:** diagrama del modelo documental en [`src/docs/DER.drawio`](./src/docs/DER.drawio) (se abre con [draw.io](https://app.diagrams.net/)).
+- **Enunciado:** [ENUNCIADO.md](./ENUNCIADO.md). El README del TP1 (versión Sequelize) quedó como referencia histórica en [README_TP1.md](./README_TP1.md).
 
 ![Imagen](./assets/ANTI-SOCIALNET.jpeg)
 
-# Continuidad con el TP1
+# Cómo levantarlo desde cero
 
-Este trabajo es la **segunda etapa** del mismo producto. En el TP1 construyeron la API sobre una base de datos relacional con Sequelize. Ahora los sponsors decidieron **migrar la persistencia a MongoDB**, una base de datos **documental**.
+## Requisitos
 
-- El **dominio es el mismo**: mismas entidades, mismas reglas de negocio y mismos requerimientos funcionales.
-- Pueden (y se recomienda) **partir del código de su TP1**. Lo que cambia es la capa de persistencia y todo lo que dependa de ella.
-- La API debería **mantener el mismo contrato** que en el TP1 (rutas, cuerpos de request y formato de respuestas), de modo que quien la consume no note el cambio. Si algo tiene que cambiar (por ejemplo, el formato de los identificadores), documéntenlo en el README y en el Swagger.
+- **Node.js 18 o más** (lo probamos con Node 20) y npm. Para verificar: `node -v`.
+- **Git**, para clonar el repo.
+- **Una instancia de MongoDB.** Hay tres opciones, explicadas en el [paso 3](#3-levantar-mongodb): Docker (recomendada), MongoDB instalado localmente o MongoDB Atlas en la nube.
 
-# Contexto del Proyecto
-
-Los requerimientos del **MVP (Producto Mínimo Viable)** siguen siendo los mismos. Lo que sigue es lo que pidieron los sponsors: **cómo resolverlo es decisión del equipo**.
-
-- Un usuario registrado puede hacer publicaciones. Toda publicación tiene **obligatoriamente una descripción** y, opcionalmente, **una o más imágenes**. Las imágenes se pueden agregar o quitar después de publicado el post.
-- Las publicaciones pueden recibir **comentarios** de otros usuarios.
-- Las publicaciones pueden tener **etiquetas (tags)**, y una misma etiqueta puede aparecer en muchas publicaciones.
-- Los **comentarios con más de X meses de antigüedad no deben mostrarse** al consultar un post. X tiene que ser configurable sin tocar el código. Si un comentario está visible o no **no se guarda en la base**: se calcula a partir de su fecha (por ejemplo, con un **virtual** de Mongoose o filtrando en la consulta).
-
-# Entidades
-
-Los sponsors usan estos nombres para hablar del dominio. Respetenlos en el modelo:
-
-- **User**: usuario registrado. Se identifica por su `nickName`, que no se puede repetir.
-- **Post**: publicación que hace un usuario en una fecha determinada.
-- **Post_Images**: imágenes asociadas a un post. Para el MVP alcanza con guardar la **URL** de la imagen.
-- **Comment**: comentario de un usuario sobre un post, hecho en una fecha determinada.
-- **Tag**: etiqueta que se le puede asignar a un post.
-
-Los atributos, las relaciones y las restricciones las definen ustedes a partir de los requerimientos. Tienen que poder justificar cada decisión.
-
-# Modelado documental
-
-Este es el cambio central respecto del TP1. En una base documental no hay tablas intermedias ni claves foráneas: cada relación se resuelve **embebiendo** documentos o **referenciándolos** por su `_id`. Queda a su criterio qué estrategia usar en cada caso, pero tienen que **justificarla** en el README (cómo se consulta, cómo crece, qué pasa al modificar o borrar).
-
-Algunas preguntas que deberían poder responder:
-
-- ¿Las imágenes de un post conviene embeberlas en el post o guardarlas en su propia colección?
-- ¿Y los comentarios? Tengan en cuenta que un post puede acumular muchos y que hay que filtrarlos por fecha.
-- ¿Cómo representan la relación muchos a muchos entre Post y Tag?
-- Al borrar un post o un usuario, ¿qué pasa con sus comentarios, imágenes y etiquetas?
-
-### Ejemplo de relación referenciada
-
-![referenciadas](./assets/Referenciada.png)
-
-# Stack obligatorio
-
-- **Node.js** con **Express**.
-- Base de datos **MongoDB**, accedida **exclusivamente con Mongoose** (schemas y modelos). No se acepta persistencia en memoria o en archivos.
-- Validación de los datos de entrada con **Joi**, aplicada a través de **middlewares** de Express.
-
-# Qué se espera
-
-- Un **diagrama del modelo documental** que muestre las colecciones, sus campos, qué está embebido y qué está referenciado (equivalente al DER del TP1).
-- Una **API REST** que permita operar sobre todas las entidades y sobre las relaciones entre ellas (por ejemplo: agregar o quitar imágenes de un post, asociar etiquetas a una publicación).
-- **Validaciones** que garanticen la integridad de los datos:
-  - Que no entren datos inválidos (schemas de Joi en middlewares).
-  - Que las relaciones sean consistentes. MongoDB **no controla la integridad referencial**, así que es responsabilidad de la aplicación: por ejemplo, no comentar un post que no existe ni asociar un tag inexistente. Esto incluye responder bien ante un `id` con formato inválido.
-  - Que el `nickName` sea único (índice único en el schema).
-  - Ante un error, la API tiene que responder con un código HTTP adecuado y un mensaje claro.
-- **Controladores con una única responsabilidad**: las validaciones de datos y de existencia van en los middlewares, no repetidas dentro de los controladores.
-- Que el **puerto**, la **cadena de conexión a MongoDB** y demás parámetros (incluido el de los X meses) se configuren mediante **variables de entorno**. Tiene que poder apuntarse a otra instancia de MongoDB (local, Docker o Atlas) sin modificar el código.
-- Un **README** con las instrucciones para levantar el proyecto desde cero, incluyendo cómo levantar o conectarse a MongoDB, y la justificación del modelo (embebido vs. referenciado).
-
-# Documentación y pruebas
-
-Igual que en el TP1, pero **actualizadas** al nuevo proyecto:
-
-- **Swagger / OpenAPI**: la API tiene que estar documentada con una especificación en formato **YAML** que cubra **todos** los endpoints, con sus parámetros, cuerpos de request, respuestas y códigos de error. La documentación tiene que poder consultarse desde el propio servidor.
-- **Colecciones de prueba**: entregar una colección (Postman, Insomnia, Bruno, Thunder Client o la herramienta que elijan) que permita probar todos los endpoints, incluyendo casos de error. Si mantuvieron el contrato del TP1, la colección anterior debería servir casi sin cambios: aprovéchenlo para comprobarlo.
-
-# Bonus
-
-Los bonus **no se ven en clase**. Requieren investigar por su cuenta más allá de lo pedido para el MVP.
-
-1. Permitir subir las imágenes de un post al servidor y guardarlas en una carpeta del servidor web, en lugar de recibir solo la URL.
-2. ¿Cómo modelarían que un usuario pueda **seguir** a otros y a su vez ser seguido por muchos (followers)? Implementarlo y comparar la solución con la que usarían en un modelo relacional.
-3. La información de los posts no varía muy seguido. ¿Qué estrategias podrían usar para que no sea consultada constantemente desde la base de datos? Implementar alguna (por ejemplo, una caché con Redis).
-
----
-
-# Cómo levantarlo y probarlo
-
-Necesitás **Node.js 18 o más** y una instancia de **MongoDB** (local, Docker o Atlas).
-
-## 1. Instalar las dependencias
+## 1. Clonar e instalar
 
 ```bash
+git clone https://gitea.unahur.edu.ar/Estrategia-de-persistencia-C2-2026/trabajo-practico-2-grupo-8.git
+cd trabajo-practico-2-grupo-8
 npm install
 ```
 
-## 2. Configurar las variables de entorno
+## 2. Configurar las variables de entorno (opcional)
 
 ```bash
-# En Windows: copy .env.example .env
-cp .env.example .env
+cp .env.example .env        # en Windows (cmd): copy .env.example .env
 ```
 
-El `.env` es opcional: todas las variables tienen un valor por defecto (ver [`src/config/index.js`](./src/config/index.js)). Solo hace falta si querés cambiar alguna.
+El `.env` es **opcional**: todas las variables tienen un valor por defecto (ver [`src/config/index.js`](./src/config/index.js)). Con Docker o con MongoDB local no hace falta cambiar nada. Solo hay que tocarlo para usar Atlas u otro puerto.
 
 | Variable | Qué es | Por defecto |
 |---|---|---|
 | `PORT` | Puerto del servidor | `3000` |
+| `NODE_ENV` | Entorno de ejecución | `development` |
 | `MONGODB_URI` | Cadena de conexión a MongoDB | `mongodb://127.0.0.1:27017/unahur_antisocial` |
-| `COMMENT_MAX_MONTHS` | Meses a partir de los cuales un comentario deja de mostrarse | `6` |
+| `COMMENT_MAX_MONTHS` | Meses a partir de los cuales un comentario deja de mostrarse al consultar un post | `6` |
 | `UPLOADS_DIR` | Carpeta donde se guardan las imágenes subidas | `uploads` |
 | `UPLOAD_MAX_MB` | Tamaño máximo de cada imagen, en MB | `5` |
 | `UPLOAD_MAX_FILES` | Cantidad máxima de imágenes por subida | `5` |
 
+La base de datos (`unahur_antisocial`) y sus colecciones **se crean solas** la primera vez que se guarda algo. No hay que crearlas a mano ni correr migraciones.
+
 ## 3. Levantar MongoDB
 
-Elegí una opción y, si no es la primera, poné su cadena en `MONGODB_URI`:
+Elegí **una** de estas opciones.
 
-- **Docker (recomendado):** `docker compose up -d`. Levanta MongoDB en `127.0.0.1:27017` y mongo-express en http://localhost:8081 para ver los datos. Con esta opción no hace falta cambiar nada del `.env`.
-- **MongoDB local:** instalarlo y dejarlo corriendo en el puerto 27017. La cadena por defecto ya apunta ahí.
-- **Atlas:** crear un cluster y copiar su cadena, con la forma `mongodb+srv://<usuario>:<password>@<cluster>.mongodb.net/unahur_antisocial`.
+### Opción A: Docker (recomendada)
+
+Necesitás [Docker Desktop](https://www.docker.com/products/docker-desktop/) (o Docker Engine con Compose). El [`compose.yaml`](./compose.yaml) del proyecto levanta MongoDB 8 y **mongo-express**, una interfaz web para ver los datos.
+
+```bash
+docker compose up -d        # levanta MongoDB y mongo-express en segundo plano
+docker compose ps           # verifica que los dos contenedores estén "running"
+```
+
+- MongoDB queda en `127.0.0.1:27017`, que es justo la cadena por defecto: **no hay que tocar el `.env`**.
+- mongo-express queda en http://localhost:8081.
+- Los datos se guardan en un volumen de Docker, así que sobreviven a reinicios.
+
+Para apagarlo:
+
+```bash
+docker compose down         # apaga los contenedores, conserva los datos
+docker compose down -v      # apaga y BORRA los datos (base limpia)
+```
+
+### Opción B: MongoDB instalado localmente
+
+1. Instalar **MongoDB Community Server** desde https://www.mongodb.com/try/download/community.
+   - **Windows:** en el instalador dejar marcado *Install MongoD as a Service*, así queda corriendo solo. Opcionalmente instalar **MongoDB Compass** para ver los datos.
+   - **macOS (Homebrew):** `brew tap mongodb/brew && brew install mongodb-community && brew services start mongodb-community`
+   - **Linux:** seguir la guía oficial de tu distribución y luego `sudo systemctl start mongod`.
+2. Verificar que esté escuchando en el puerto 27017. Con `mongosh` instalado: `mongosh --eval "db.runCommand({ ping: 1 })"` debería responder `{ ok: 1 }`.
+
+La cadena por defecto (`mongodb://127.0.0.1:27017/unahur_antisocial`) ya apunta ahí: **no hay que tocar el `.env`**.
+
+### Opción C: MongoDB Atlas (en la nube)
+
+1. Crear una cuenta en https://www.mongodb.com/atlas y un cluster gratuito (**M0**).
+2. En **Database Access**, crear un usuario de base de datos con su contraseña.
+3. En **Network Access**, agregar tu IP (o `0.0.0.0/0` para permitir cualquiera, solo para pruebas).
+4. En el cluster, **Connect → Drivers** y copiar la cadena de conexión.
+5. Pegarla en el `.env`, reemplazando usuario y contraseña, y **agregando el nombre de la base** antes del `?`:
+
+   ```
+   MONGODB_URI=mongodb+srv://<usuario>:<password>@<cluster>.mongodb.net/unahur_antisocial?retryWrites=true&w=majority
+   ```
+
+   Si la contraseña tiene caracteres especiales (`@`, `:`, `/`, `#`, etc.) hay que escribirlos codificados para URL (por ejemplo `@` → `%40`).
 
 ## 4. Levantar la API
 
 ```bash
-npm run dev     # con recarga automática (nodemon)
+npm run dev     # con recarga automática (nodemon), para desarrollar
 # o
-npm start
+npm start       # sin recarga
 ```
 
 Si todo salió bien se ve en la consola:
@@ -136,17 +110,294 @@ Servidor ejecutandose en http://localhost:3000
 Documentación de la API en http://localhost:3000/api-docs
 ```
 
-## 5. Probar la API
+## 5. Cargar datos de ejemplo (opcional)
 
-- **Swagger:** http://localhost:3000/api-docs
-- **Colección de pruebas:** con la API levantada, en otra terminal:
+```bash
+npm run seed
+```
+
+Carga 4 usuarios (con relaciones de seguimiento), 4 tags, 4 posts (con imágenes por URL y tags) y 8 comentarios, para poder mostrar la API sin armar todo a mano. Dos de los comentarios tienen más de `COMMENT_MAX_MONTHS` meses, así que **no aparecen** al consultar su post (`GET /posts/:id`), pero sí en `GET /comments` con `visible: false`. Al terminar imprime los ids generados para probar.
+
+> ⚠️ El seed **borra** los usuarios, posts, comentarios y tags de la base a la que apunta `MONGODB_URI` antes de cargar los datos. No lo corras contra una base con datos que quieras conservar.
+
+## 6. Probar que anda
+
+- Abrir http://localhost:3000/api-docs: toda la API documentada con Swagger. Cada endpoint tiene **Try it out** para probarlo desde el navegador (funciona con cualquier `PORT`).
+- O un ejemplo rápido por consola:
 
   ```bash
-  npm test
+  curl -X POST localhost:3000/users -H "Content-Type: application/json" -d '{"nickName":"usr_test_1","email":"usr_test_1@example.com"}'
+  curl localhost:3000/users
   ```
 
-  Corre con [newman](https://github.com/postmanlabs/newman) la colección [`src/docs/unahur-api-collection.json`](./src/docs/unahur-api-collection.json), que cubre todos los endpoints e incluye los casos de error. También se puede importar en Postman, Insomnia o Bruno.
+- O correr las pruebas automáticas (ver [Pruebas](#pruebas)).
 
-  La colección apunta a `http://localhost:3000`. Si cambiaste el `PORT`, editá la variable `baseUrl` de la colección.
+## Si algo falla
 
-> **Ids:** MongoDB identifica los documentos con `ObjectId` (un texto de 24 caracteres hexadecimales, por ejemplo `507f1f77bcf86cd799439011`) y no con enteros como en el TP1. Los nombres de los campos no cambian (`userId`, `postId`, `commentId`, `tagId`, `imageId`); lo que cambia es su formato. Un id con formato inválido responde **400** y uno válido que no existe responde **404**.
+| Síntoma | Causa probable | Solución |
+|---|---|---|
+| `No se pudo conectar con la base de datos MongoDB` / `ECONNREFUSED 127.0.0.1:27017` | MongoDB no está corriendo | Levantarlo (`docker compose up -d`, o iniciar el servicio `MongoDB` en Windows) y volver a arrancar la API |
+| Con Atlas: `bad auth` o `Authentication failed` | Usuario o contraseña incorrectos | Revisar el usuario en *Database Access* y codificar caracteres especiales de la contraseña |
+| Con Atlas: timeout al conectar | Tu IP no está habilitada | Agregarla en *Network Access* |
+| `EADDRINUSE: address already in use :::3000` | El puerto está ocupado | Cambiar `PORT` en el `.env` |
+| `Cannot find module ...` | Faltan las dependencias | Correr `npm install` |
+| `docker: command not found` / no conecta al daemon | Docker no está instalado o no está abierto | Instalar o abrir Docker Desktop, o usar la opción B o C |
+
+# Modelo documental
+
+En MongoDB no hay tablas intermedias ni claves foráneas: cada relación se resuelve **embebiendo** o **referenciando** por `_id`. El diagrama está en [`src/docs/DER.drawio`](./src/docs/DER.drawio).
+
+| Colección | Campos | Relaciones |
+|---|---|---|
+| `users` | `nickName` (único, sin distinguir mayúsculas), `email` (único, en minúsculas), `following` | `following`: array de referencias a `users` |
+| `posts` | `descripcion`, `fecha`, `userId`, `images`, `tags` | `userId` referencia a `users` · `images` **embebidas** · `tags`: array de referencias a `tags` |
+| `comments` | `descripcion`, `fecha`, `userId`, `postId` | `userId` referencia a `users` · `postId` referencia a `posts` |
+| `tags` | `descripcion` (única, en minúsculas) | — |
+
+Hacia afuera la API sigue exponiendo `userId`, `postId`, `commentId`, `tagId` e `imageId` como en el TP1 (en lugar de `_id`). Lo que cambia es el **formato**: ahora son `ObjectId`, textos de 24 caracteres hexadecimales (por ejemplo `507f1f77bcf86cd799439011`), no enteros. Un id con formato inválido responde **400** y uno válido que no existe responde **404**.
+
+## Justificación: embebido vs. referenciado
+
+Para cada relación se evaluaron tres criterios: **cómo se consulta** (si los datos se leen siempre juntos o también por separado), **cómo crece** (si la cantidad de elementos está limitada o puede aumentar sin limite) y **qué ocurre al modificar o eliminar** (si el elemento tiene existencia propia o depende de otro doc). se embebe lo que pertenece exclusivamente a un documento, es acotado y se lee siempre con el. se referencia lo que tiene identidad propia, crece sin limite o se comparte entre varios documentos.
+
+### Post → Post_Images: embebido
+
+| Criterio | Análisis |
+|---|---|
+| Consulta | Las imágenes solo tienen sentido en el contexto de su post y siempre se recuperan junto con él. No existe ningún endpoint que consulte imágenes de forma independiente. |
+| Crecimiento | La cantidad de imágenes por post es reducida y acotada, por lo que no compromete el límite de 16 MB por documento de MongoDB. |
+| Modificación y borrado | Una imagen no puede existir sin su post: al eliminar el post se eliminan con él, sin operaciones adicionales. |
+
+Al embeberlas, el post y sus imágenes se obtienen en una única lectura y se modifican de forma atómica. Cada subdocumento conserva su propio `_id`, expuesto como `imageId`, lo que permite quitar una imagen puntual (`DELETE /posts/:id/images/:imageId`).
+
+### Post → Comment: referenciado
+
+| Criterio | Análisis |
+|---|---|
+| Consulta | Los comentarios se consultan tanto dentro del post como de forma independiente (`GET /comments`, `GET /comments/:id`), y además deben filtrarse por fecha para ocultar los antiguos. |
+| Crecimiento | Un post puede acumular una cantidad no acotada de comentarios. Embebidos, el documento crecería indefinidamente y podría superar el límite de 16 MB. |
+| Modificación y borrado | Cada comentario tiene autor y fecha propios y se edita o elimina individualmente. |
+
+Por estos motivos los comentarios se almacenan en una colección propia y referencian al post (`postId`) y al autor (`userId`). Un índice compuesto `{ postId: 1, fecha: -1 }` permite recuperar los comentarios de un post ordenados por fecha sin recorrer toda la colección.
+
+### Post ↔ Tag: referenciado (array de ids en el post)
+
+| Criterio | Análisis |
+|---|---|
+| Consulta | Un tag se comparte entre muchos posts y también se consulta por sí mismo (`GET /tags`, `GET /tags/:id/posts`). |
+| Crecimiento | La cantidad de tags por post es reducida, por lo que el array de referencias se mantiene acotado. |
+| Modificación y borrado | Un tag tiene identidad propia: si se renombra, el cambio debe verse en todos los posts que lo usan. Copiarlo dentro de cada post obligaría a actualizar todas las copias. |
+
+La relación muchos a muchos se resuelve guardando en el post un array con los `_id` de sus tags, lo que reemplaza la tabla intermedia `PostTag` del TP1. La asignación se realiza con `$addToSet`, que impide repetir un tag, y la desasignación con `$pull`. Un índice sobre el campo `tags` permite obtener eficientemente los posts de un tag. Se descartó guardar la referencia en el sentido inverso (posts dentro del tag) porque ese array sí crecería sin límite.
+
+### Post y Comment → User: referenciado
+
+| Criterio | Análisis |
+|---|---|
+| Consulta | El usuario es una entidad independiente con sus propios endpoints. En posts y comentarios solo se necesita su `nickName`, que se obtiene con `populate`. |
+| Crecimiento | Un usuario puede tener una cantidad no acotada de posts y comentarios, por lo que no se embeben dentro del usuario. |
+| Modificación y borrado | El `nickName` puede editarse. Si se copiara en cada post y comentario, cada cambio requeriría actualizar todas las copias. |
+
+Los posts y comentarios del usuario no se almacenan en el documento del usuario: se obtienen mediante **virtuals** de Mongoose (`posts`, `comments`) que consultan las colecciones correspondientes por `userId`. La relación de seguimiento entre usuarios se describe en la sección [Bonus](#2-seguidores).
+
+## Comentarios ocultos por antigüedad
+
+La visibilidad de un comentario **no se persiste**: se calcula mediante un **virtual** de Mongoose (`visible`) que compara su `fecha` con la fecha actual menos `COMMENT_MAX_MONTHS` meses. `GET /posts/:id` y la respuesta de `PUT /posts/:id` incluyen únicamente los comentarios visibles. `GET /comments` devuelve todos, con su atributo `visible`, para fines de consulta y administración. Al crear un comentario puede indicarse una `fecha` (no futura), lo que permite verificar el ocultamiento sin esperar el plazo configurado.
+
+## Integridad referencial y borrado en cascada
+
+MongoDB no controla la integridad referencial ni elimina en cascada, por lo que esas responsabilidades quedan a cargo de la aplicación:
+
+- **Eliminación de un usuario:** se eliminan sus posts (junto con los archivos de las imágenes subidas), los comentarios que realizó y los que recibieron sus posts, y se lo quita del array `following` de los usuarios que lo seguían. El usuario se elimina en último lugar, de modo que, si la operación se interrumpe, puede reintentarse.
+- **Eliminación de un post:** se eliminan sus comentarios y los archivos de sus imágenes subidas. Las imágenes embebidas se eliminan con el propio documento.
+- **Eliminación de un tag:** se quita su referencia (`$pull`) de todos los posts que lo contenían.
+- **Eliminación de un comentario, o desasignación de una imagen o un tag:** afecta únicamente a ese elemento.
+
+Antes de guardar se valida la existencia de los documentos referenciados: no es posible crear un post para un usuario inexistente, comentar un post inexistente ni asignar un tag inexistente; en esos casos la API responde **404**.
+
+## Validaciones y errores
+
+- **Formato de los datos:** schemas de Joi aplicados con middlewares. Normalizan (trim, email en minúsculas) y responden **400** con el detalle en `error`. Un pedido sin body o con body vacío también es **400**.
+- **Ids de la ruta:** se valida que sean `ObjectId` antes de consultar la base (**400**).
+- **Existencia:** middlewares que buscan el recurso y responden **404** si no existe.
+- **Duplicados:** `nickName`, `email` y la descripción de los tags son únicos (índices únicos en Mongoose y verificación previa): **409**.
+- **Errores generales:** un middleware global devuelve siempre JSON con el código adecuado (400 para JSON mal formado, 413 para body muy grande, 500 sin exponer detalles internos, que se registran en la consola del servidor). Una ruta inexistente responde **404** en JSON.
+
+# Bonus
+
+## 1. Subir imágenes al servidor
+
+```bash
+curl -X POST localhost:3000/posts/<postId>/images/upload -F "imagenes=@foto.png"
+```
+
+- Se manda como `multipart/form-data` en el campo `imagenes` (hasta `UPLOAD_MAX_FILES` por vez). Se usa multer.
+- Se guardan en `uploads/` con un nombre generado por el servidor y se sirven en `/uploads/<archivo>`. En el post se guarda esa ruta relativa como `url`, así que no hizo falta cambiar el modelo.
+- Solo se aceptan jpeg, png, gif y webp, revisando también el contenido del archivo y no solo la extensión (**415** si no). Si pesa más de `UPLOAD_MAX_MB` da **413** y si no se manda ninguna imagen, **400**.
+- Al quitar una imagen, borrar un post o borrar un usuario, también se borran sus archivos.
+
+## 2. Seguidores
+
+Cada usuario guarda un array `following` con los ids de los usuarios que sigue. Los **seguidores** no se guardan: se obtienen buscando a quienes tienen a ese usuario en su `following` (hay un índice sobre ese campo). Así hay un solo dato que mantener y no dos arrays que podrían desincronizarse.
+
+- Como no hay login, quién sigue va en la ruta: `POST /users/:id/following/:targetId` significa "el usuario `:id` sigue a `:targetId`".
+- Seguir se hace con una sola operación atómica (`$addToSet` con un filtro que solo coincide si todavía no lo seguía), así que dos pedidos simultáneos no generan duplicados: el segundo responde **409**. No se puede seguir a uno mismo (**400**).
+
+**Comparación con el modelo relacional (TP1):**
+
+| | Relacional (TP1, Sequelize) | Documental (TP2, MongoDB) |
+|---|---|---|
+| Estructura | Tabla intermedia `Follow(followerId, followedId)` con clave primaria compuesta | Array `following` dentro de cada usuario |
+| Evitar duplicados | La clave primaria compuesta lo impide en la base | `$addToSet` con filtro atómico en la aplicación |
+| A quiénes sigue | `JOIN` de `Follow` con `Users` | Leer `following` y buscar esos ids (`$in`) |
+| Quiénes lo siguen | `JOIN` filtrando por `followedId` | Buscar usuarios cuyo `following` contenga el id (con índice) |
+| Integridad al borrar | Claves foráneas con `ON DELETE CASCADE` | La aplicación hace `$pull` del id en todos los usuarios |
+| Límite | Sin límite práctico de filas | Un documento no puede superar 16 MB (cientos de miles de ids); para millones de seguidos convendría una colección `follows` aparte, como la tabla intermedia |
+
+En el relacional la base garantiza la integridad; en el documental la consulta de "a quiénes sigue" es más simple (está en el mismo documento), pero la consistencia queda a cargo de la aplicación.
+
+# Estructura del proyecto
+
+```
+.
+├── compose.yaml                # MongoDB + mongo-express con Docker
+├── .env.example                # Variables de entorno de ejemplo
+├── package.json
+├── assets/                     # Imágenes del enunciado
+├── uploads/                    # Imágenes subidas (no se versiona)
+├── test/                       # Tests unitarios (node:test), sin base de datos
+└── src/
+    ├── index.js                # Arma la app Express, conecta a MongoDB y levanta el servidor
+    ├── config/
+    │   └── index.js            # Lee las variables de entorno con sus valores por defecto
+    ├── db/
+    │   ├── models/             # Schemas y modelos de Mongoose (User, Post, Comment, Tag)
+    │   ├── transformarId.js    # Expone _id como userId, postId, etc. en las respuestas
+    │   └── seed.js             # Datos de ejemplo (npm run seed)
+    ├── routes/                 # Un router por recurso: rutas + cadena de middlewares
+    ├── controllers/            # Lógica de cada endpoint (una responsabilidad por función)
+    ├── middlewares/            # Validación de ids y body (Joi), existencia, duplicados,
+    │                           # subida de imágenes, 404 y manejo global de errores
+    ├── schemas/                # Schemas de Joi para validar los cuerpos de los pedidos
+    ├── utils/                  # Helpers (ObjectId, manejo de archivos subidos)
+    └── docs/
+        ├── swagger.yaml        # Especificación OpenAPI (servida en /api-docs)
+        ├── unahur-api-collection.json  # Colección Postman/Newman (npm test)
+        ├── DER.drawio          # Diagrama del modelo documental
+        └── test-assets/        # Archivos que usa la colección para probar el upload
+```
+
+# Endpoints
+
+Todos los `:id`, `:tagId`, `:imageId` y `:targetId` son `ObjectId`. Un id con formato inválido responde **400**, un id inexistente **404**. El detalle de cuerpos y respuestas está en Swagger (`/api-docs`).
+
+## Users
+
+| Método | Ruta | Descripción | Body | Respuestas |
+|---|---|---|---|---|
+| GET | `/users` | Lista los usuarios con sus posts y comentarios | — | 200 |
+| GET | `/users/:id` | Obtiene un usuario | — | 200, 400, 404 |
+| POST | `/users` | Crea un usuario | `{ nickName, email }` | 201, 400, 409 |
+| PUT | `/users/:id` | Actualiza nickName y/o email | `{ nickName?, email? }` | 200, 400, 404, 409 |
+| DELETE | `/users/:id` | Borra el usuario, sus posts, comentarios, archivos y seguimientos | — | 200, 400, 404 |
+
+## Followers
+
+| Método | Ruta | Descripción | Body | Respuestas |
+|---|---|---|---|---|
+| GET | `/users/:id/following` | Usuarios a los que sigue `:id` | — | 200, 400, 404 |
+| GET | `/users/:id/followers` | Usuarios que siguen a `:id` | — | 200, 400, 404 |
+| POST | `/users/:id/following/:targetId` | `:id` empieza a seguir a `:targetId` | — | 201, 400, 404, 409 |
+| DELETE | `/users/:id/following/:targetId` | `:id` deja de seguir a `:targetId` | — | 200, 400, 404 |
+
+## Posts
+
+| Método | Ruta | Descripción | Body | Respuestas |
+|---|---|---|---|---|
+| GET | `/posts` | Lista los posts con su autor | — | 200 |
+| GET | `/posts/:id` | Obtiene un post con autor, tags y **solo los comentarios visibles** | — | 200, 400, 404 |
+| POST | `/posts` | Crea un post, opcionalmente con imágenes (URLs) y tags | `{ descripcion, userId, images?, tags? }` | 201, 400, 404 |
+| PUT | `/posts/:id` | Edita la descripción | `{ descripcion }` | 200, 400, 404 |
+| DELETE | `/posts/:id` | Borra el post, sus comentarios y sus archivos | — | 200, 400, 404 |
+
+## Post Images
+
+| Método | Ruta | Descripción | Body | Respuestas |
+|---|---|---|---|---|
+| POST | `/posts/:id/images` | Agrega una imagen por URL | `{ url }` | 201, 400, 404 |
+| POST | `/posts/:id/images/upload` | Sube una o más imágenes (bonus) | `multipart/form-data`, campo `imagenes` | 201, 400, 404, 413, 415 |
+| DELETE | `/posts/:id/images/:imageId` | Quita una imagen (y su archivo, si se subió) | — | 200, 400, 404 |
+
+## Post Tags
+
+| Método | Ruta | Descripción | Body | Respuestas |
+|---|---|---|---|---|
+| POST | `/posts/:id/tags/:tagId` | Asigna un tag al post | — | 201, 400, 404, 409 |
+| DELETE | `/posts/:id/tags/:tagId` | Quita un tag del post | — | 200, 400, 404 |
+
+## Comments
+
+| Método | Ruta | Descripción | Body | Respuestas |
+|---|---|---|---|---|
+| GET | `/comments` | Lista todos los comentarios, con su atributo `visible` | — | 200 |
+| GET | `/comments/:id` | Obtiene un comentario | — | 200, 400, 404 |
+| POST | `/comments` | Comenta un post | `{ descripcion, userId, postId, fecha? }` | 201, 400, 404 |
+| PUT | `/comments/:id` | Edita la descripción | `{ descripcion }` | 200, 400, 404 |
+| DELETE | `/comments/:id` | Borra un comentario | — | 200, 400, 404 |
+
+## Tags
+
+| Método | Ruta | Descripción | Body | Respuestas |
+|---|---|---|---|---|
+| GET | `/tags` | Lista los tags | — | 200 |
+| GET | `/tags/:id` | Obtiene un tag | — | 200, 400, 404 |
+| GET | `/tags/:id/posts` | Posts que tienen ese tag | — | 200, 400, 404 |
+| POST | `/tags` | Crea un tag (se guarda en minúsculas) | `{ descripcion }` | 201, 400, 409 |
+| PUT | `/tags/:id` | Renombra un tag | `{ descripcion }` | 200, 400, 404, 409 |
+| DELETE | `/tags/:id` | Borra un tag (y lo quita de los posts) | — | 200, 400, 404 |
+
+## Otros
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api-docs` | Documentación Swagger |
+| GET | `/uploads/:archivo` | Imágenes subidas |
+| * | cualquier otra | 404 en JSON: `{ "message": "No existe la ruta ..." }` |
+
+# Pruebas
+
+## Colección Postman / Newman
+
+[`src/docs/unahur-api-collection.json`](./src/docs/unahur-api-collection.json) cubre todos los endpoints, incluidos los casos de error, y cada request verifica el código HTTP y la respuesta. Se corre con [Newman](https://www.npmjs.com/package/newman), que ya viene como dependencia de desarrollo.
+
+1. Con MongoDB levantado, arrancar la API en una terminal: `npm run dev`
+2. En otra terminal, **desde la raíz del proyecto** (las pruebas de subida usan los archivos de [`src/docs/test-assets/`](./src/docs/test-assets)):
+
+   ```bash
+   npm test
+   ```
+
+Al terminar, Newman muestra un resumen de requests y aserciones. Si alguna falla, el comando termina con código de error.
+
+Por defecto apunta a `http://localhost:3000` (variable `baseUrl`). Si la API corre en otro puerto:
+
+```bash
+npm test -- --env-var baseUrl=http://localhost:4000
+```
+
+> Las pruebas crean datos en la base. Para no mezclarlos con los tuyos, se puede levantar la API contra otra base cambiando solo el nombre al final de `MONGODB_URI`:
+> ```bash
+> MONGODB_URI=mongodb://127.0.0.1:27017/unahur_test PORT=4000 npm run dev
+> npm test -- --env-var baseUrl=http://localhost:4000
+> ```
+> En PowerShell: `$env:MONGODB_URI="mongodb://127.0.0.1:27017/unahur_test"; $env:PORT=4000; npm run dev`
+
+También se puede importar en Postman (**Import** → el archivo, y después **Run collection**), Insomnia o Bruno.
+
+## Tests unitarios
+
+```bash
+npm run test:unit
+```
+
+Usan el test runner de Node (`node:test`) y **no necesitan MongoDB**: prueban los middlewares, los schemas de Joi, el manejo de errores, el filtrado de comentarios y que Swagger documente exactamente las rutas que existen.

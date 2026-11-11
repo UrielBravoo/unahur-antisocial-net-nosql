@@ -4,17 +4,18 @@ info:
   description: |
     Documentación de la API REST para el MVP de UnaHur Anti-Social Net.
 
-    - Todos los ids de la ruta (`id`, `tagId`, `imageId`) deben ser enteros positivos; si no, la API responde **400**.
+    - Todos los ids (`userId`, `postId`, `commentId`, `tagId`, `imageId`) son **ObjectId** de MongoDB: textos de 24 caracteres
+      hexadecimales (ej. `665f1a2b3c4d5e6f7a8b9c01`). Un id con formato inválido responde **400**; uno válido que no existe, **404**.
     - Los cuerpos se validan con Joi; ante datos inválidos la API responde **400** con el detalle en `error`.
     - Al consultar un post solo se devuelven los comentarios con menos de `COMMENT_MAX_MONTHS` meses de antigüedad
       (variable de entorno, por defecto 6). La visibilidad se calcula con el atributo virtual `visible` del comentario.
     - Las imágenes de un post se agregan por URL (`POST /posts/{id}/images`) o subiendo el archivo
       (`POST /posts/{id}/images/upload`).
-  version: 1.0.0
+  version: 2.0.0
 
 servers:
-  - url: http://localhost:3000
-    description: Servidor de Desarrollo
+  - url: /
+    description: Mismo servidor que sirve esta documentación
 
 tags:
   - name: Users
@@ -339,7 +340,7 @@ paths:
                     type: string
                     example: Imagen agregada con éxito
                   imagen:
-                    $ref: "#/components/schemas/ImagenCompleta"
+                    $ref: "#/components/schemas/Imagen"
         "400":
           $ref: "#/components/responses/ValidacionOId"
         "404":
@@ -389,7 +390,7 @@ paths:
                   imagenes:
                     type: array
                     items:
-                      $ref: "#/components/schemas/ImagenCompleta"
+                      $ref: "#/components/schemas/Imagen"
         "400":
           description: ID inválido, no se mandó ninguna imagen, el campo tiene otro nombre o son demasiadas imágenes.
           content:
@@ -400,7 +401,7 @@ paths:
                 id:
                   summary: ID inválido
                   value:
-                    message: El parámetro id debe ser entero y positivo.
+                    message: El parámetro id no es un id válido.
                 sinArchivos:
                   summary: No se adjuntó ninguna imagen
                   value:
@@ -445,8 +446,8 @@ paths:
         required: true
         description: ID de la imagen
         schema:
-          type: integer
-          minimum: 1
+          type: string
+          pattern: "^[0-9a-fA-F]{24}$"
     delete:
       summary: Quitar una imagen de un post
       description: Si la imagen se había subido como archivo, también se borra del disco.
@@ -577,7 +578,7 @@ paths:
                   comentario:
                     $ref: "#/components/schemas/Comentario"
         "400":
-          description: Datos inválidos (descripción vacía, fecha futura, ids no numéricos, etc.).
+          description: Datos inválidos (descripción vacía, fecha futura, ids con formato inválido, etc.).
           content:
             application/json:
               schema:
@@ -875,7 +876,7 @@ paths:
               example:
                 message: usr_test_1 ahora sigue a usr_test_2
         "400":
-          description: Algún id no es un entero positivo, o el usuario intenta seguirse a sí mismo.
+          description: Algún id no es un ObjectId válido, o el usuario intenta seguirse a sí mismo.
           content:
             application/json:
               schema:
@@ -884,7 +885,7 @@ paths:
                 id:
                   summary: ID inválido
                   value:
-                    message: El parámetro id debe ser entero y positivo.
+                    message: El parámetro id no es un id válido.
                 siMismo:
                   summary: Se sigue a sí mismo
                   value:
@@ -948,20 +949,20 @@ components:
       name: id
       in: path
       required: true
-      description: ID numérico del recurso (entero positivo)
+      description: ObjectId del recurso (24 caracteres hexadecimales)
       schema:
-        type: integer
-        minimum: 1
-        example: 1
+        type: string
+        pattern: "^[0-9a-fA-F]{24}$"
+        example: "665f1a2b3c4d5e6f7a8b9c01"
     TagId:
       name: tagId
       in: path
       required: true
       description: ID del tag
       schema:
-        type: integer
-        minimum: 1
-        example: 1
+        type: string
+        pattern: "^[0-9a-fA-F]{24}$"
+        example: "665f1a2b3c4d5e6f7a8b9c01"
 
     TargetId:
       name: targetId
@@ -969,9 +970,9 @@ components:
       required: true
       description: ID del usuario a seguir (o a dejar de seguir)
       schema:
-        type: integer
-        minimum: 1
-        example: 2
+        type: string
+        pattern: "^[0-9a-fA-F]{24}$"
+        example: "665f1a2b3c4d5e6f7a8b9c02"
 
   responses:
     Mensaje:
@@ -981,13 +982,13 @@ components:
           schema:
             $ref: "#/components/schemas/Mensaje"
     IdInvalido:
-      description: Algún id de la ruta no es un entero positivo.
+      description: Algún id de la ruta no es un ObjectId válido.
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
           example:
-            message: El parámetro id debe ser entero y positivo.
+            message: El parámetro id no es un id válido.
     Validacion:
       description: El cuerpo no cumple el schema de Joi.
       content:
@@ -998,7 +999,7 @@ components:
             message: Datos inválidos
             error: La descripción es obligatoria
     ValidacionOId:
-      description: El id de la ruta no es un entero positivo, o el cuerpo no cumple el schema de Joi.
+      description: El id de la ruta no es un ObjectId válido, o el cuerpo no cumple el schema de Joi.
       content:
         application/json:
           schema:
@@ -1007,7 +1008,7 @@ components:
             id:
               summary: ID inválido
               value:
-                message: El parámetro id debe ser entero y positivo.
+                message: El parámetro id no es un id válido.
             body:
               summary: Validación de Joi
               value:
@@ -1108,8 +1109,9 @@ components:
       type: object
       properties:
         userId:
-          type: integer
-          example: 1
+          type: string
+          pattern: "^[0-9a-fA-F]{24}$"
+          example: "665f1a2b3c4d5e6f7a8b9c01"
         nickName:
           type: string
           example: usr_test_1
@@ -1117,8 +1119,9 @@ components:
       type: object
       properties:
         userId:
-          type: integer
-          example: 1
+          type: string
+          pattern: "^[0-9a-fA-F]{24}$"
+          example: "665f1a2b3c4d5e6f7a8b9c01"
         nickName:
           type: string
           example: usr_test_1
@@ -1135,8 +1138,9 @@ components:
       type: object
       properties:
         userId:
-          type: integer
-          example: 1
+          type: string
+          pattern: "^[0-9a-fA-F]{24}$"
+          example: "665f1a2b3c4d5e6f7a8b9c01"
         nickName:
           type: string
           example: usr_test_1
@@ -1149,8 +1153,9 @@ components:
             type: object
             properties:
               postId:
-                type: integer
-                example: 1
+                type: string
+                pattern: "^[0-9a-fA-F]{24}$"
+                example: "665f1a2b3c4d5e6f7a8b9c01"
               descripcion:
                 type: string
                 example: Mi primer post
@@ -1163,8 +1168,9 @@ components:
             type: object
             properties:
               commentId:
-                type: integer
-                example: 1
+                type: string
+                pattern: "^[0-9a-fA-F]{24}$"
+                example: "665f1a2b3c4d5e6f7a8b9c01"
               descripcion:
                 type: string
                 example: Buen post!
@@ -1181,10 +1187,10 @@ components:
           type: string
           example: Mi primer post
         userId:
-          type: integer
-          minimum: 1
+          type: string
+          pattern: "^[0-9a-fA-F]{24}$"
           description: Autor del post (debe existir)
-          example: 1
+          example: "665f1a2b3c4d5e6f7a8b9c01"
         images:
           type: array
           description: URLs de las imágenes (opcional)
@@ -1199,9 +1205,9 @@ components:
           description: IDs de tags existentes, sin repetir (opcional)
           uniqueItems: true
           items:
-            type: integer
-            minimum: 1
-          example: [1, 2]
+            type: string
+            pattern: "^[0-9a-fA-F]{24}$"
+          example: ["665f1a2b3c4d5e6f7a8b9c01", "665f1a2b3c4d5e6f7a8b9c02"]
     PostUpdateInput:
       type: object
       required: [descripcion]
@@ -1214,8 +1220,9 @@ components:
       type: object
       properties:
         postId:
-          type: integer
-          example: 1
+          type: string
+          pattern: "^[0-9a-fA-F]{24}$"
+          example: "665f1a2b3c4d5e6f7a8b9c01"
         descripcion:
           type: string
           example: Mi primer post
@@ -1223,8 +1230,9 @@ components:
           type: string
           format: date-time
         userId:
-          type: integer
-          example: 1
+          type: string
+          pattern: "^[0-9a-fA-F]{24}$"
+          example: "665f1a2b3c4d5e6f7a8b9c01"
         createdAt:
           type: string
           format: date-time
@@ -1281,28 +1289,16 @@ components:
           example: https://picsum.photos/400
     Imagen:
       type: object
+      description: Las imágenes van embebidas en el post; cada una tiene su propio imageId.
       properties:
         imageId:
-          type: integer
-          example: 1
+          type: string
+          pattern: "^[0-9a-fA-F]{24}$"
+          example: "665f1a2b3c4d5e6f7a8b9c01"
         url:
           type: string
-          format: uri
+          description: URL absoluta si se agregó por URL, o ruta relativa `/uploads/<archivo>` si se subió el archivo.
           example: https://picsum.photos/200
-    ImagenCompleta:
-      allOf:
-        - $ref: "#/components/schemas/Imagen"
-        - type: object
-          properties:
-            postId:
-              type: integer
-              example: 1
-            createdAt:
-              type: string
-              format: date-time
-            updatedAt:
-              type: string
-              format: date-time
 
     # ── Comments ──
     ComentarioInput:
@@ -1313,15 +1309,15 @@ components:
           type: string
           example: Buen post!
         userId:
-          type: integer
-          minimum: 1
+          type: string
+          pattern: "^[0-9a-fA-F]{24}$"
           description: Autor del comentario (debe existir)
-          example: 2
+          example: "665f1a2b3c4d5e6f7a8b9c02"
         postId:
-          type: integer
-          minimum: 1
+          type: string
+          pattern: "^[0-9a-fA-F]{24}$"
           description: Post comentado (debe existir)
-          example: 1
+          example: "665f1a2b3c4d5e6f7a8b9c01"
         fecha:
           type: string
           format: date
@@ -1338,8 +1334,9 @@ components:
       type: object
       properties:
         commentId:
-          type: integer
-          example: 1
+          type: string
+          pattern: "^[0-9a-fA-F]{24}$"
+          example: "665f1a2b3c4d5e6f7a8b9c01"
         descripcion:
           type: string
           example: Buen post!
@@ -1347,11 +1344,13 @@ components:
           type: string
           format: date-time
         userId:
-          type: integer
-          example: 2
+          type: string
+          pattern: "^[0-9a-fA-F]{24}$"
+          example: "665f1a2b3c4d5e6f7a8b9c02"
         postId:
-          type: integer
-          example: 1
+          type: string
+          pattern: "^[0-9a-fA-F]{24}$"
+          example: "665f1a2b3c4d5e6f7a8b9c01"
         visible:
           type: boolean
           readOnly: true
@@ -1385,8 +1384,9 @@ components:
       type: object
       properties:
         tagId:
-          type: integer
-          example: 1
+          type: string
+          pattern: "^[0-9a-fA-F]{24}$"
+          example: "665f1a2b3c4d5e6f7a8b9c01"
         descripcion:
           type: string
           example: javascript

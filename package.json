@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "nodemon src/index.js",
+    "seed": "node src/db/seed.js",
     "test:unit": "node --test test/",
     "test": "newman run src/docs/unahur-api-collection.json"
   },
