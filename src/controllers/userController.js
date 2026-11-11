@@ -23,10 +23,13 @@ const crearUsuario = async (req, res, next) => {
     const { nickName, email } = req.body;
     const usuario = await User.create({ nickName, email });
     res.status(201).json({
-      message: "Usuario creado con exito",
+      message: "Usuario creado con éxito",
       usuario,
     });
   } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({ message: "El email o nickName ya se encuentra registrado" });
+    }
     next(error);
   }
 };
@@ -35,21 +38,33 @@ const actualizarUsuario = async (req, res, next) => {
   try {
     const { nickName, email } = req.body;
     const usuario = req.usuario;
+
+    // Verificar unicidad de email si se intenta modificar
+    if (email && email !== usuario.email) {
+      const existeEmail = await User.findOne({ email, _id: { $ne: usuario._id } });
+      if (existeEmail) {
+        return res.status(409).json({ message: "El email ya se encuentra registrado por otro usuario" });
+      }
+    }
+
     usuario.nickName = nickName ?? usuario.nickName;
     usuario.email = email ?? usuario.email;
     await usuario.save();
+
     res.status(200).json({
-      message: "Usuario actualizado con exito",
+      message: "Usuario actualizado con éxito",
       usuario,
     });
   } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({ message: "El email o nickName ya se encuentra registrado" });
+    }
     next(error);
   }
 };
 
 // MongoDB no borra en cascada: hay que borrar a mano los posts del usuario, los comentarios
 // (los suyos y los que recibieron sus posts), las referencias de sus seguidores y los archivos.
-// El usuario se borra al final para que, si algo falla a mitad de camino, se pueda reintentar.
 const eliminarUsuario = async (req, res) => {
   try {
     const usuario = req.usuario;
@@ -65,7 +80,7 @@ const eliminarUsuario = async (req, res) => {
     await borrarArchivosSubidos(urls);
 
     res.status(200).json({
-      message: "Usuario eliminado con exito",
+      message: "Usuario eliminado con éxito",
     });
   } catch (error) {
     console.error(error);
@@ -75,7 +90,6 @@ const eliminarUsuario = async (req, res) => {
 
 // ─────────────── Seguidores ───────────────
 
-// A quiénes sigue el usuario :id
 const obtenerSeguidos = async (req, res) => {
   try {
     const seguidos = await User.find({ _id: { $in: req.usuario.following } }).select("nickName");
@@ -86,7 +100,6 @@ const obtenerSeguidos = async (req, res) => {
   }
 };
 
-// Quiénes siguen al usuario :id
 const obtenerSeguidores = async (req, res) => {
   try {
     const seguidores = await User.find({ following: req.usuario._id }).select("nickName");
@@ -97,7 +110,6 @@ const obtenerSeguidores = async (req, res) => {
   }
 };
 
-// El usuario :id empieza a seguir al usuario :targetId
 const seguirUsuario = async (req, res) => {
   try {
     const seguidor = req.usuario;
@@ -111,7 +123,6 @@ const seguirUsuario = async (req, res) => {
 
     const seguido = req.seguido;
 
-    // El filtro solo coincide si todavía no lo seguía (también cubre dos pedidos simultáneos)
     const { matchedCount } = await User.updateOne(
       { _id: seguidor._id, following: { $ne: seguido._id } },
       { $addToSet: { following: seguido._id } }
@@ -131,7 +142,6 @@ const seguirUsuario = async (req, res) => {
   }
 };
 
-// El usuario :id deja de seguir al usuario :targetId
 const dejarDeSeguir = async (req, res) => {
   try {
     const { matchedCount } = await User.updateOne(

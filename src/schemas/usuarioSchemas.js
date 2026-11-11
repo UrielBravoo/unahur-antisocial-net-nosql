@@ -12,7 +12,7 @@ const usuarioSchema = Joi.object({
     "string.empty": "El email no puede estar vacío",
     "any.required": "El email es obligatorio",
   }),
-});
+}).required();
 
 const actualizarUsuarioSchema = usuarioSchema
   .fork(["nickName", "email"], (campo) => campo.optional())

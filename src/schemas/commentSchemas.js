@@ -16,10 +16,10 @@ const crearComentarioSchema = Joi.object({
     "date.format": "La fecha debe tener formato ISO (ej: 2026-01-31)",
     "date.max": "La fecha no puede ser futura",
   }),
-});
+}).required(); // Previene 500 si no se envía body
 
 const actualizarComentarioSchema = Joi.object({
   descripcion,
-});
+}).required();
 
 module.exports = { crearComentarioSchema, actualizarComentarioSchema };

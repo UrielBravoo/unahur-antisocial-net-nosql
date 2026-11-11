@@ -15,14 +15,16 @@ const url = Joi.string().trim().uri().messages({
   "any.required": "La URL de la imagen es obligatoria",
 });
 
-// Al editar un post solo se puede cambiar la descripción: el autor (userId) no es editable
+// Al editar un post solo se puede cambiar la descripción
 const postSchema = Joi.object({
   descripcion,
-}).messages({
-  "object.unknown": "El campo {#label} no se puede modificar",
-});
+})
+  .required()
+  .messages({
+    "object.unknown": "El campo {#label} no se puede modificar",
+  });
 
-// Al crear un post se pueden mandar, opcionalmente, las imágenes (URLs) y los tags (ids)
+// Al crear un post se pueden mandar opcionalmente imágenes y tags
 const crearPostSchema = Joi.object({
   descripcion,
   userId,
@@ -36,10 +38,10 @@ const crearPostSchema = Joi.object({
       "array.base": "tags debe ser una lista de ids de tags",
       "array.unique": "tags no puede tener ids repetidos",
     }),
-});
+}).required();
 
 const imagenSchema = Joi.object({
   url: url.required(),
-});
+}).required();
 
 module.exports = { postSchema, crearPostSchema, imagenSchema };
