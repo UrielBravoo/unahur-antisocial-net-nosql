@@ -168,14 +168,14 @@
           }
         },
         {
-          "name": "ERROR - Actualizar con el nickName de otro usuario (400)",
+          "name": "ERROR - Actualizar con el nickName de otro usuario (409)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
                   "pm.test(\"Mensaje claro\", () => pm.expect(pm.response.json().message).to.eql(\"El nickName ya esta en uso\"));"
                 ]
               }
@@ -1962,14 +1962,14 @@
           }
         },
         {
-          "name": "ERROR - Crear usuario con nickName y email duplicados (400)",
+          "name": "ERROR - Crear usuario con nickName y email duplicados (409)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));"
                 ]
               }
             }

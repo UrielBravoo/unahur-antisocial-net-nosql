@@ -23,7 +23,7 @@ const crearUsuario = async (req, res, next) => {
     const { nickName, email } = req.body;
     const usuario = await User.create({ nickName, email });
     res.status(201).json({
-      message: "Usuario creado con éxito",
+      message: "Usuario creado con exito",
       usuario,
     });
   } catch (error) {
@@ -52,7 +52,7 @@ const actualizarUsuario = async (req, res, next) => {
     await usuario.save();
 
     res.status(200).json({
-      message: "Usuario actualizado con éxito",
+      message: "Usuario actualizado con exito",
       usuario,
     });
   } catch (error) {
@@ -80,7 +80,7 @@ const eliminarUsuario = async (req, res) => {
     await borrarArchivosSubidos(urls);
 
     res.status(200).json({
-      message: "Usuario eliminado con éxito",
+      message: "Usuario eliminado con exito",
     });
   } catch (error) {
     console.error(error);
@@ -153,7 +153,7 @@ const dejarDeSeguir = async (req, res) => {
       return res.status(404).json({ message: "El usuario no sigue a ese usuario" });
     }
 
-    res.status(200).json({ message: "Se dejó de seguir al usuario con éxito" });
+    res.status(200).json({ message: "Se dejó de seguir al usuario con exito" });
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: "Error al dejar de seguir al usuario" });

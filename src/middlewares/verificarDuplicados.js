@@ -9,10 +9,10 @@ const verificarUsuarioDuplicado = async (req, res, next) => {
     const otro = excluirPropio(req);
 
     if (email && (await User.exists({ email, ...otro }))) {
-      return res.status(400).json({ message: "El email ya esta registrado" });
+      return res.status(409).json({ message: "El email ya esta registrado" });
     }
     if (nickName && (await User.exists({ nickName, ...otro }).collation(SIN_MAYUSCULAS))) {
-      return res.status(400).json({ message: "El nickName ya esta en uso" });
+      return res.status(409).json({ message: "El nickName ya esta en uso" });
     }
     next();
   } catch (error) {

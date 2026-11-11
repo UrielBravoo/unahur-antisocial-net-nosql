@@ -73,7 +73,7 @@ paths:
                   usuario:
                     $ref: "#/components/schemas/Usuario"
         "400":
-          description: Datos de entrada inválidos o datos duplicados (email/nickName).
+          description: Datos de entrada inválidos (body ausente, vacío o con errores de validación).
           content:
             application/json:
               schema:
@@ -89,6 +89,13 @@ paths:
                   value:
                     message: Datos inválidos
                     error: El nickName no puede estar vacío
+        "409":
+          description: El email o el nickName ya están en uso.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
                 emailDuplicado:
                   summary: Email ya registrado
                   value:
@@ -146,6 +153,14 @@ paths:
           $ref: "#/components/responses/ValidacionOId"
         "404":
           $ref: "#/components/responses/UsuarioNoEncontrado"
+        "409":
+          description: El email o el nickName ya están en uso por otro usuario.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                message: El email ya esta registrado
         "500":
           $ref: "#/components/responses/ServerError"
 

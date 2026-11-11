@@ -38,15 +38,15 @@ const put = async (obj) => {
   return { res, body: await res.json() };
 };
 
-test("PUT con el email de otro usuario responde 400 con mensaje claro", async () => {
+test("PUT con el email de otro usuario responde 409 con mensaje claro", async () => {
   const { res, body } = await put({ email: "ocupado@mail.com" });
-  assert.strictEqual(res.status, 400);
+  assert.strictEqual(res.status, 409);
   assert.strictEqual(body.message, "El email ya esta registrado");
 });
 
 test("PUT con el email de otro en mayúsculas también se detecta (se normaliza)", async () => {
   const { res } = await put({ email: "  OCUPADO@Mail.com " });
-  assert.strictEqual(res.status, 400);
+  assert.strictEqual(res.status, 409);
 });
 
 test("la búsqueda de duplicados excluye al propio usuario", async () => {
