@@ -6,7 +6,7 @@ const { opcionesJSON } = require('../transformarId');
 // sincronizados (MongoDB standalone no tiene transacciones multi-documento).
 const userSchema = new mongoose.Schema({
   nickName: { type: String, required: true, trim: true },
-  email: { type: String, required: true, unique: true, trim: true },
+  email: { type: String, required: true, unique: true, trim: true, lowercase: true },
   following: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }]
 }, {
   timestamps: true,

@@ -7,7 +7,7 @@ const usuarioSchema = Joi.object({
     "string.max": "El nickName no puede superar los 30 caracteres",
     "any.required": "El nickName es obligatorio",
   }),
-  email: Joi.string().email().required().messages({
+  email: Joi.string().trim().lowercase().email().required().messages({
     "string.email": "El email debe ser una dirección válida",
     "string.empty": "El email no puede estar vacío",
     "any.required": "El email es obligatorio",
